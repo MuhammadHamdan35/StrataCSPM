@@ -5,29 +5,42 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "IBM Plex Sans", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        mono: ["JetBrains Mono", "IBM Plex Mono", "ui-monospace", "SFMono-Regular", "Consolas", "monospace"],
+        sans: [
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
+          "Inter",
+          "system-ui",
+          "sans-serif",
+        ],
+        mono: [
+          '"SF Mono"',
+          '"IBM Plex Mono"',
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
       },
       colors: {
-        canvas: {
-          light: "#F8FAFC",
-          dark: "#0B0F17",
+        apple: {
+          canvas: "#F5F5F7",
+          sidebar: "#F0F0F3",
+          surface: "#FFFFFF",
+          ink: "#1D1D1F",
+          secondary: "#6E6E73",
+          blue: "#0071E3",
+          blueHover: "#0077ED",
+          darkCanvas: "#000000",
+          darkSidebar: "#161618",
+          darkSurface: "#1C1C1E",
+          darkElevated: "#2C2C2E",
+          darkInk: "#F5F5F7",
+          darkSecondary: "#98989D",
+          darkBlue: "#0A84FF",
         },
-        panel: {
-          light: "#FFFFFF",
-          dark: "#111827",
-        },
-        borderc: {
-          light: "#E2E8F0",
-          dark: "#1F2937",
-        },
-        ink: {
-          light: "#0F172A",
-          muted: "#475569",
-          dark: "#F1F5F9",
-          darkMuted: "#94A3B8",
-        },
-        accent: "#1D4ED8",
       },
     },
   },

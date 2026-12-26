@@ -1,5 +1,6 @@
+import { ChevronRight } from "lucide-react";
 import type { ComplianceSummary, HealthResponse, ScanSummary, ViewId } from "../types";
-import { StatusTag } from "./SeverityBadge";
+import { SEVERITY_STYLES, StatusTag } from "./SeverityBadge";
 
 interface PostureOverviewProps {
   health: HealthResponse | null;
@@ -9,162 +10,231 @@ interface PostureOverviewProps {
 }
 
 export function PostureOverview({ health, scan, compliance, onNavigate }: PostureOverviewProps) {
-  const kpis = [
-    {
-      label: "Posture Score",
-      value: scan ? `${scan.posture_score.toFixed(1)}%` : "--",
-      sub: scan ? `Scan #${scan.id}` : "No scan executed",
-      onClick: () => onNavigate("findings"),
-    },
+  const score = scan?.posture_score ?? 0;
+  const totalFindings = scan?.total_findings ?? 0;
+
+  const scoreTone =
+    score >= 90
+      ? "text-[#1D8348] dark:text-[#30D158]"
+      : score >= 60
+      ? "text-[#9A6700] dark:text-[#FFD60A]"
+      : "text-[#D70015] dark:text-[#FF453A]";
+
+  const scoreBar =
+    score >= 90
+      ? "bg-[#1D8348] dark:bg-[#30D158]"
+      : score >= 60
+      ? "bg-[#B27B00] dark:bg-[#FFD60A]"
+      : "bg-[#D70015] dark:bg-[#FF453A]";
+
+  const secondaryMetrics = [
     {
       label: "Total Findings",
       value: scan ? String(scan.total_findings) : "0",
-      sub: scan ? `${scan.critical_count} critical / ${scan.high_count} high` : "Awaiting scan",
-      onClick: () => onNavigate("findings"),
+      sub: scan ? `${scan.critical_count} critical, ${scan.high_count} high` : "Awaiting scan",
+      target: "findings" as ViewId,
     },
     {
       label: "Active Drifts",
       value: scan ? String(scan.drift_count) : "0",
-      sub: "Out-of-band vs baseline",
-      onClick: () => onNavigate("drift"),
+      sub: "Compared to hardened baseline",
+      target: "drift" as ViewId,
     },
     {
       label: "IAM Attack Paths",
       value: scan ? String(scan.iam_path_count) : "0",
       sub: "Escalation chains to admin",
-      onClick: () => onNavigate("iam"),
+      target: "iam" as ViewId,
     },
     {
       label: "CIS Compliance",
       value: compliance ? `${compliance.compliance_percent.toFixed(1)}%` : "--",
-      sub: compliance ? `${compliance.passed_controls}/${compliance.total_controls} controls passed` : "CIS AWS v3.0",
-      onClick: () => onNavigate("policies"),
+      sub: compliance
+        ? `${compliance.passed_controls} of ${compliance.total_controls} passing`
+        : "CIS AWS v3.0",
+      target: "policies" as ViewId,
     },
   ];
 
+  const severityRows: Array<{ label: string; key: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW"; count: number }> = [
+    { label: "Critical", key: "CRITICAL", count: scan?.critical_count ?? 0 },
+    { label: "High", key: "HIGH", count: scan?.high_count ?? 0 },
+    { label: "Medium", key: "MEDIUM", count: scan?.medium_count ?? 0 },
+    { label: "Low", key: "LOW", count: scan?.low_count ?? 0 },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-5 border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0] dark:divide-[#1F2937]">
-        {kpis.map((k) => (
-          <button
-            key={k.label}
-            type="button"
-            onClick={k.onClick}
-            className="text-left p-3.5 hover:bg-[#F8FAFC] dark:hover:bg-[#0B0F17] transition-colors"
-          >
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
-              {k.label}
+    <div className="space-y-5">
+      {/* Top Bento Summary */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate("findings")}
+          className="xl:col-span-4 text-left p-5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0071E3]/40 dark:hover:border-[#0A84FF]/50 transition-colors flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                Security Posture Score
+              </div>
+              <div
+                className={`text-[40px] font-semibold tracking-[-0.03em] leading-none mt-2 tabular-nums ${
+                  scan ? scoreTone : "text-[#1D1D1F] dark:text-[#F5F5F7]"
+                }`}
+              >
+                {scan ? `${scan.posture_score.toFixed(1)}%` : "--"}
+              </div>
             </div>
-            <div className="text-[24px] font-semibold font-mono tabular-nums text-[#0F172A] dark:text-[#F1F5F9] mt-1 leading-tight">
-              {k.value}
+            <ChevronRight size={16} strokeWidth={1.5} className="text-[#8E8E93] mt-0.5 shrink-0" />
+          </div>
+
+          <div className="mt-5 space-y-2">
+            <div className="h-2 w-full bg-[#E5E5EA] dark:bg-[#2C2C2E] rounded-[4px] overflow-hidden">
+              <div
+                className={`h-full rounded-[4px] transition-all duration-300 ${scoreBar}`}
+                style={{ width: `${Math.max(0, Math.min(100, scan ? score : 0))}%` }}
+              />
             </div>
-            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1 tabular-nums">
-              {k.sub}
+            <div className="flex items-center justify-between text-[11.5px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+              <span>{scan ? `Scan #${scan.id} completed` : "Run a scan to evaluate posture"}</span>
+              <span>{scan ? scan.region : "us-east-1"}</span>
             </div>
-          </button>
-        ))}
+          </div>
+        </button>
+
+        <div className="xl:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {secondaryMetrics.map((m) => (
+            <button
+              key={m.label}
+              type="button"
+              onClick={() => onNavigate(m.target)}
+              className="text-left p-5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-[#0071E3]/40 dark:hover:border-[#0A84FF]/50 transition-colors flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                  {m.label}
+                </span>
+                <ChevronRight size={14} strokeWidth={1.5} className="text-[#8E8E93] shrink-0" />
+              </div>
+              <div className="mt-3">
+                <div className="text-[30px] font-semibold tracking-[-0.025em] leading-none text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
+                  {m.value}
+                </div>
+                <div className="text-[11.5px] text-[#6E6E73] dark:text-[#98989D] mt-2 leading-snug tabular-nums">
+                  {m.sub}
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px]">
-          <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] dark:border-[#1F2937] flex items-center justify-between">
-            <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#0F172A] dark:text-[#F1F5F9]">
-              CIS AWS v3.0 / NIST 800-53 Control Status
-            </h3>
-            <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8] tabular-nums">
-              {compliance ? `${compliance.passed_controls} PASS / ${compliance.failed_controls} FAIL` : "NO DATA"}
+      {/* Lower Split: CIS Controls + Severity & Runtime */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                CIS AWS v3.0 &amp; NIST 800-53 Controls
+              </h3>
+              <p className="text-[12px] text-[#6E6E73] dark:text-[#98989D] mt-0.5">
+                Live posture compliance mapped across core security controls.
+              </p>
+            </div>
+            <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D] tabular-nums whitespace-nowrap">
+              {compliance
+                ? `${compliance.passed_controls} Pass, ${compliance.failed_controls} Fail`
+                : "No data"}
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#0B0F17] text-[10px] font-mono uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
-                  <th className="px-3 py-2 font-medium">Control</th>
-                  <th className="px-3 py-2 font-medium">Requirement</th>
-                  <th className="px-3 py-2 font-medium text-right">Findings</th>
-                  <th className="px-3 py-2 font-medium text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937]">
-                {compliance && compliance.controls.length > 0 ? (
-                  compliance.controls.map((c) => (
-                    <tr
-                      key={c.control_id}
-                      className={`h-9 text-[12px] ${
-                        c.status === "FAIL" ? "border-l-[3px] border-l-[#991B1B]" : "border-l-[3px] border-l-[#E2E8F0] dark:border-l-[#1F2937]"
-                      }`}
-                    >
-                      <td className="px-3 py-1.5 font-mono text-[11.5px] whitespace-nowrap text-[#0F172A] dark:text-[#F1F5F9]">
-                        {c.control_id}
-                      </td>
-                      <td className="px-3 py-1.5 text-[#475569] dark:text-[#94A3B8]">{c.title}</td>
-                      <td className="px-3 py-1.5 font-mono tabular-nums text-right text-[#0F172A] dark:text-[#F1F5F9]">
-                        {c.finding_count}
-                      </td>
-                      <td className="px-3 py-1.5 text-right">
-                        <StatusTag status={c.status} />
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="px-3 py-6 text-center text-[12px] text-[#475569] dark:text-[#94A3B8]">
-                      Run a full scan to populate CIS AWS v3.0 control compliance results.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+
+          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+            {compliance && compliance.controls.length > 0 ? (
+              compliance.controls.map((c) => (
+                <div
+                  key={c.control_id}
+                  className="px-5 py-3 flex items-center justify-between gap-4 hover:bg-black/[0.02] dark:hover:bg-white/[0.025] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {c.control_id}
+                    </div>
+                    <div className="text-[12.5px] text-[#6E6E73] dark:text-[#98989D] mt-0.5 truncate">
+                      {c.title}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-[12px] text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+                      {c.finding_count} {c.finding_count === 1 ? "issue" : "issues"}
+                    </span>
+                    <StatusTag status={c.status} />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="px-5 py-10 text-center text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+                Run a full scan to populate CIS AWS v3.0 compliance results.
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px]">
-            <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] dark:border-[#1F2937]">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#0F172A] dark:text-[#F1F5F9]">
-                Severity Breakdown
+        <div className="space-y-5">
+          {/* Severity Distribution */}
+          <div className="rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Severity Distribution
               </h3>
             </div>
-            <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937] text-[12px]">
-              {[
-                { label: "CRITICAL", count: scan?.critical_count ?? 0, bar: "border-l-[#991B1B]" },
-                { label: "HIGH", count: scan?.high_count ?? 0, bar: "border-l-[#9A3412]" },
-                { label: "MEDIUM", count: scan?.medium_count ?? 0, bar: "border-l-[#854D0E]" },
-                { label: "LOW", count: scan?.low_count ?? 0, bar: "border-l-[#334155]" },
-              ].map((row) => (
-                <div key={row.label} className={`px-3.5 py-2 flex items-center justify-between border-l-[3px] ${row.bar}`}>
-                  <span className="font-mono text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
-                    {row.label}
-                  </span>
-                  <span className="font-mono text-[13px] font-semibold tabular-nums text-[#0F172A] dark:text-[#F1F5F9]">
-                    {row.count}
-                  </span>
-                </div>
-              ))}
+            <div className="p-5 space-y-3.5">
+              {severityRows.map((row) => {
+                const pct = totalFindings > 0 ? (row.count / totalFindings) * 100 : 0;
+                const style = SEVERITY_STYLES[row.key];
+                return (
+                  <div key={row.label} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        {row.label}
+                      </span>
+                      <span className="font-medium text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+                        {row.count}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-[#E5E5EA] dark:bg-[#2C2C2E] rounded-[4px] overflow-hidden">
+                      <div
+                        className={`h-full rounded-[4px] transition-all duration-300 ${style.barColor}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px]">
-            <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] dark:border-[#1F2937]">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[#0F172A] dark:text-[#F1F5F9]">
-                Runtime Diagnostics
+          {/* System Diagnostics */}
+          <div className="rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                System Diagnostics
               </h3>
             </div>
-            <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937] text-[11.5px] font-mono">
-              <div className="px-3.5 py-2 flex items-center justify-between">
-                <span className="text-[#475569] dark:text-[#94A3B8]">Moto AWS API</span>
+            <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] text-[12.5px]">
+              <div className="px-5 py-3 flex items-center justify-between">
+                <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">Moto AWS API</span>
                 <StatusTag status={health?.moto_ok ? "PASS" : "FAIL"} />
               </div>
-              <div className="px-3.5 py-2 flex items-center justify-between">
-                <span className="text-[#475569] dark:text-[#94A3B8]">OPA Engine</span>
+              <div className="px-5 py-3 flex items-center justify-between">
+                <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">OPA Policy Engine</span>
                 <StatusTag status={health?.opa_ok ? "PASS" : "FAIL"} />
               </div>
-              <div className="px-3.5 py-2 flex items-center justify-between">
-                <span className="text-[#475569] dark:text-[#94A3B8]">SQLite Store</span>
+              <div className="px-5 py-3 flex items-center justify-between">
+                <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">SQLite Database</span>
                 <StatusTag status={health?.sqlite_ok ? "PASS" : "FAIL"} />
               </div>
-              <div className="px-3.5 py-2 text-[11px] text-[#475569] dark:text-[#94A3B8] break-all">
-                {health?.opa_version ?? "OPA unavailable"}
+              <div className="px-5 py-3 font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] break-all">
+                {health?.opa_version ?? "OPA engine unavailable"}
               </div>
             </div>
           </div>

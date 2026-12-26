@@ -22,12 +22,12 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
 
   if (paths.length === 0) {
     return (
-      <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] p-8 text-center">
-        <div className="font-mono text-[12px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
-          NO PRIVILEGE ESCALATION CHAINS DETECTED
+      <div className="rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-12 text-center">
+        <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+          No privilege escalation chains detected
         </div>
-        <p className="text-[12px] text-[#475569] dark:text-[#94A3B8] mt-1">
-          No directed path exists from non-admin IAM principals to full account admin (*:*) in the latest scan.
+        <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1 max-w-md mx-auto">
+          No directed path exists from non-admin IAM principals to full account admin (*:*) in the active scan.
         </p>
       </div>
     );
@@ -38,79 +38,91 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
       {paths.map((p) => (
         <div
           key={p.id}
-          className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] border-l-[3px] border-l-[#991B1B]"
+          className="rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden"
         >
-          <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#1F2937] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
               <SeverityBadge severity={p.severity} />
-              <span className="font-mono text-[12px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+              <span className="text-[13.5px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                 {p.title}
               </span>
             </div>
-            <div className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
-              {p.cis_control} / {p.nist_control}
+            <div className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+              {p.cis_control} · {p.nist_control}
             </div>
           </div>
 
-          <div className="p-4 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11.5px]">
-              <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#0B0F17] p-2.5 rounded-[2px]">
-                <div className="text-[10px] font-mono uppercase text-[#475569] dark:text-[#94A3B8]">Source Principal</div>
-                <div className="font-mono text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{p.source_principal}</div>
+          <div className="p-5 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[12px]">
+              <div className="rounded-[10px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#161618] p-3">
+                <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                  Source Principal
+                </div>
+                <div className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1">
+                  {p.source_principal}
+                </div>
               </div>
-              <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#0B0F17] p-2.5 rounded-[2px]">
-                <div className="text-[10px] font-mono uppercase text-[#475569] dark:text-[#94A3B8]">Target Privilege</div>
-                <div className="font-mono text-[#991B1B] dark:text-[#FCA5A5] mt-0.5">{p.target_principal}</div>
+              <div className="rounded-[10px] border border-[#D70015]/15 dark:border-[#FF453A]/25 bg-[#FFF0F0]/60 dark:bg-[#3A1618]/50 p-3">
+                <div className="text-[11px] font-medium text-[#D70015] dark:text-[#FF453A]">
+                  Target Privilege
+                </div>
+                <div className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7] mt-1">
+                  {p.target_principal}
+                </div>
               </div>
-              <div className="border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#0B0F17] p-2.5 rounded-[2px]">
-                <div className="text-[10px] font-mono uppercase text-[#475569] dark:text-[#94A3B8]">Blast Radius</div>
-                <div className="text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{p.blast_radius}</div>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#475569] dark:text-[#94A3B8] mb-2">
-                Step-by-Step Escalation Chain (principal -&gt; permission -&gt; target)
-              </div>
-              <div className="space-y-2">
-                {p.steps.map((step, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-wrap items-center gap-2 border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#0B0F17] px-3 py-2 rounded-[2px] font-mono text-[11.5px]"
-                  >
-                    <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] tabular-nums w-5">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="px-1.5 py-0.5 border border-[#CBD5E1] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] text-[#0F172A] dark:text-[#F1F5F9]">
-                      {step.principal}
-                    </span>
-                    <ArrowRight size={13} strokeWidth={1.5} className="text-[#475569] dark:text-[#94A3B8]" />
-                    <span className="px-1.5 py-0.5 border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] text-[#991B1B] dark:text-[#FCA5A5]">
-                      {step.permission}
-                    </span>
-                    <ArrowRight size={13} strokeWidth={1.5} className="text-[#475569] dark:text-[#94A3B8]" />
-                    <span className="px-1.5 py-0.5 border border-[#CBD5E1] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#111827] rounded-[2px] text-[#0F172A] dark:text-[#F1F5F9]">
-                      {step.target}
-                    </span>
-                    <span className="text-[11px] font-sans text-[#475569] dark:text-[#94A3B8] ml-auto">
-                      {step.detail}
-                    </span>
-                  </div>
-                ))}
+              <div className="rounded-[10px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#161618] p-3">
+                <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                  Blast Radius
+                </div>
+                <div className="text-[#1D1D1F] dark:text-[#F5F5F7] mt-1">{p.blast_radius}</div>
               </div>
             </div>
 
-            <div className="border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3 flex flex-wrap items-center justify-between gap-2">
-              <code className="font-mono text-[11px] text-[#0F172A] dark:text-[#F1F5F9] break-all">
+            <div className="space-y-2">
+              <div className="text-[11.5px] font-medium text-[#6E6E73] dark:text-[#98989D]">
+                Escalation Chain
+              </div>
+              {p.steps.map((step, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-wrap items-center gap-2 rounded-[10px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#161618] px-3.5 py-2.5 font-mono text-[11.5px]"
+                >
+                  <span className="text-[11px] text-[#8E8E93] tabular-nums w-6">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-[6px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {step.principal}
+                  </span>
+                  <ArrowRight size={13} strokeWidth={1.5} className="text-[#8E8E93]" />
+                  <span className="px-2 py-0.5 rounded-[6px] border border-[#D70015]/20 dark:border-[#FF453A]/30 bg-[#FFF0F0] dark:bg-[#3A1618] text-[#D70015] dark:text-[#FF453A]">
+                    {step.permission}
+                  </span>
+                  <ArrowRight size={13} strokeWidth={1.5} className="text-[#8E8E93]" />
+                  <span className="px-2 py-0.5 rounded-[6px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {step.target}
+                  </span>
+                  <span className="text-[11.5px] font-sans text-[#6E6E73] dark:text-[#98989D] ml-auto">
+                    {step.detail}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <code className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] break-all">
                 {p.remediation_cli}
               </code>
               <button
                 type="button"
                 onClick={() => copyCli(p.id, p.remediation_cli)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-mono border border-[#E2E8F0] dark:border-[#1F2937] rounded-[2px] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8]"
+                className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium rounded-[8px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] transition-colors shrink-0"
               >
-                {copiedId === p.id ? <Check size={12} strokeWidth={1.5} /> : <Copy size={12} strokeWidth={1.5} />}
-                {copiedId === p.id ? "Copied" : "Copy Remediation CLI"}
+                {copiedId === p.id ? (
+                  <Check size={13} strokeWidth={1.75} className="text-[#1D8348] dark:text-[#30D158]" />
+                ) : (
+                  <Copy size={13} strokeWidth={1.5} />
+                )}
+                {copiedId === p.id ? "Copied" : "Copy CLI"}
               </button>
             </div>
           </div>

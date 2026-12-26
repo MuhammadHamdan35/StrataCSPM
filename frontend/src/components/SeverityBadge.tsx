@@ -1,25 +1,28 @@
 import type { Severity } from "../types";
 
-export const SEVERITY_STYLES: Record<Severity, { tag: string; bar: string; darkTag: string }> = {
+export const SEVERITY_STYLES: Record<
+  Severity,
+  { tag: string; darkTag: string; barColor: string }
+> = {
   CRITICAL: {
-    tag: "text-[#991B1B] border-[#FCA5A5] bg-[#FFFFFF]",
-    darkTag: "dark:text-[#FCA5A5] dark:border-[#991B1B] dark:bg-[#111827]",
-    bar: "border-l-[3px] border-l-[#991B1B]",
+    tag: "text-[#D70015] border-[#D70015]/20 bg-[#FFF0F0]",
+    darkTag: "dark:text-[#FF453A] dark:border-[#FF453A]/30 dark:bg-[#3A1618]",
+    barColor: "bg-[#D70015] dark:bg-[#FF453A]",
   },
   HIGH: {
-    tag: "text-[#9A3412] border-[#FDBA74] bg-[#FFFFFF]",
-    darkTag: "dark:text-[#FDBA74] dark:border-[#9A3412] dark:bg-[#111827]",
-    bar: "border-l-[3px] border-l-[#9A3412]",
+    tag: "text-[#C93400] border-[#C93400]/20 bg-[#FFF5EB]",
+    darkTag: "dark:text-[#FF9F0A] dark:border-[#FF9F0A]/30 dark:bg-[#3A2612]",
+    barColor: "bg-[#C93400] dark:bg-[#FF9F0A]",
   },
   MEDIUM: {
-    tag: "text-[#854D0E] border-[#FDE047] bg-[#FFFFFF]",
-    darkTag: "dark:text-[#FDE047] dark:border-[#854D0E] dark:bg-[#111827]",
-    bar: "border-l-[3px] border-l-[#854D0E]",
+    tag: "text-[#9A6700] border-[#9A6700]/20 bg-[#FFFBE6]",
+    darkTag: "dark:text-[#FFD60A] dark:border-[#FFD60A]/30 dark:bg-[#332B10]",
+    barColor: "bg-[#B27B00] dark:bg-[#FFD60A]",
   },
   LOW: {
-    tag: "text-[#334155] border-[#CBD5E1] bg-[#FFFFFF]",
-    darkTag: "dark:text-[#CBD5E1] dark:border-[#475569] dark:bg-[#111827]",
-    bar: "border-l-[3px] border-l-[#334155]",
+    tag: "text-[#6E6E73] border-black/[0.10] bg-[#F2F2F7]",
+    darkTag: "dark:text-[#98989D] dark:border-white/[0.12] dark:bg-[#2C2C2E]",
+    barColor: "bg-[#8E8E93] dark:bg-[#636366]",
   },
 };
 
@@ -27,9 +30,9 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   const s = SEVERITY_STYLES[severity] ?? SEVERITY_STYLES.LOW;
   return (
     <span
-      className={`inline-block font-mono text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 border rounded-[2px] leading-none ${s.tag} ${s.darkTag}`}
+      className={`inline-flex items-center font-sans text-[10.5px] font-semibold tracking-[0.01em] px-2 py-0.5 border rounded-[6px] leading-tight ${s.tag} ${s.darkTag}`}
     >
-      {severity}
+      {severity.charAt(0) + severity.slice(1).toLowerCase()}
     </span>
   );
 }
@@ -37,13 +40,13 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 export function StatusTag({ status }: { status: "PASS" | "FAIL" }) {
   const cls =
     status === "PASS"
-      ? "text-[#166534] border-[#86EFAC] bg-[#FFFFFF] dark:text-[#86EFAC] dark:border-[#166534] dark:bg-[#111827]"
-      : "text-[#991B1B] border-[#FCA5A5] bg-[#FFFFFF] dark:text-[#FCA5A5] dark:border-[#991B1B] dark:bg-[#111827]";
+      ? "text-[#1D8348] border-[#1D8348]/20 bg-[#EDF8F1] dark:text-[#30D158] dark:border-[#30D158]/30 dark:bg-[#13321D]"
+      : "text-[#D70015] border-[#D70015]/20 bg-[#FFF0F0] dark:text-[#FF453A] dark:border-[#FF453A]/30 dark:bg-[#3A1618]";
   return (
     <span
-      className={`inline-block font-mono text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 border rounded-[2px] leading-none ${cls}`}
+      className={`inline-flex items-center font-sans text-[10.5px] font-semibold tracking-[0.01em] px-2 py-0.5 border rounded-[6px] leading-tight ${cls}`}
     >
-      {status}
+      {status === "PASS" ? "Pass" : "Fail"}
     </span>
   );
 }
