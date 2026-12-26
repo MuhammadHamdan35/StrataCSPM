@@ -8,16 +8,14 @@ export default {
         sans: [
           "-apple-system",
           "BlinkMacSystemFont",
+          '"SF Pro Display"',
           '"SF Pro Text"',
-          '"Segoe UI Variable"',
-          '"Segoe UI"',
           "Inter",
           "system-ui",
           "sans-serif",
         ],
         mono: [
           '"SF Mono"',
-          '"Cascadia Code"',
           '"JetBrains Mono"',
           "ui-monospace",
           "SFMono-Regular",
@@ -27,11 +25,15 @@ export default {
         ],
       },
       colors: {
-        brand: {
-          DEFAULT: "#0067B8",
-          hover: "#005A9E",
-          dark: "#3B82F6",
+        apple: {
+          blue: "#0071E3",
+          blueHover: "#0077ED",
+          blueActive: "#0062CC",
+          blueDark: "#0A84FF",
         },
+      },
+      transitionTimingFunction: {
+        apple: "cubic-bezier(0.2, 0.8, 0.2, 1)",
       },
     },
   },

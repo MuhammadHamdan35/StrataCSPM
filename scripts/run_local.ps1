@@ -2,29 +2,34 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
-$OpaBin = "D:\DevTools\bin\opa.exe"
-$NodeDir = "D:\DevTools\node"
-$NpmCmd = Join-Path $NodeDir "npm.cmd"
+$PythonBin = if (Test-Path $VenvPython) {
+    $VenvPython
+} else {
+    (Get-Command python -ErrorAction SilentlyContinue).Source
+}
+$OpaBin = if ($env:OPA_BIN) {
+    $env:OPA_BIN
+} else {
+    (Get-Command opa -ErrorAction SilentlyContinue).Source
+}
+$NpmCmd = (Get-Command npm.cmd, npm -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 
-$env:PIP_CACHE_DIR = "D:\DevCache\pip"
-$env:npm_config_cache = "D:\DevCache\npm"
+if (-not $PythonBin -or -not (Test-Path $PythonBin)) {
+    throw "Python not found. Create a virtual environment at .venv or add python to PATH."
+}
+if (-not $OpaBin -or -not (Test-Path $OpaBin)) {
+    throw "OPA binary not found. Set OPA_BIN or add opa to PATH."
+}
+if (-not $NpmCmd -or -not (Test-Path $NpmCmd)) {
+    throw "npm not found. Install Node.js 20+ and add npm to PATH."
+}
+
 $env:AWS_ENDPOINT_URL = if ($env:AWS_ENDPOINT_URL) { $env:AWS_ENDPOINT_URL } else { "http://127.0.0.1:5050" }
 $env:AWS_DEFAULT_REGION = if ($env:AWS_DEFAULT_REGION) { $env:AWS_DEFAULT_REGION } else { "us-east-1" }
 $env:AWS_ACCESS_KEY_ID = if ($env:AWS_ACCESS_KEY_ID) { $env:AWS_ACCESS_KEY_ID } else { "testing" }
 $env:AWS_SECRET_ACCESS_KEY = if ($env:AWS_SECRET_ACCESS_KEY) { $env:AWS_SECRET_ACCESS_KEY } else { "testing" }
 $env:OPA_BIN = $OpaBin
-$env:DB_PATH = Join-Path $RepoRoot "data\stratacspm.db"
-$env:PATH = "D:\DevTools\bin;$NodeDir;$env:PATH"
-
-if (-not (Test-Path $VenvPython)) {
-    throw "Python venv not found at $VenvPython"
-}
-if (-not (Test-Path $OpaBin)) {
-    throw "OPA binary not found at $OpaBin"
-}
-if (-not (Test-Path $NpmCmd)) {
-    throw "npm not found at $NpmCmd"
-}
+$env:STRATACSPM_DB_PATH = if ($env:STRATACSPM_DB_PATH) { $env:STRATACSPM_DB_PATH } else { Join-Path $RepoRoot "data\stratacspm.db" }
 
 function Stop-ProcessTree {
     param([int]$ProcessId)
@@ -55,7 +60,6 @@ function Wait-HttpReady {
     return $false
 }
 
-# Clear any stale/orphaned listeners on ports 5050, 8000, 5173
 $TargetPorts = @(5050, 8000, 5173)
 $existing = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
     Where-Object { $TargetPorts -contains $_.LocalPort } |
@@ -70,8 +74,8 @@ if ($existing) {
 
 Write-Host "Starting StrataCSPM local stack from $RepoRoot ..."
 
-$motoProc = Start-Process -FilePath $VenvPython -ArgumentList "-m moto.server -H 127.0.0.1 -p 5050" -PassThru -WindowStyle Minimized
-$apiProc = Start-Process -FilePath $VenvPython -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000" -WorkingDirectory (Join-Path $RepoRoot "backend") -PassThru -WindowStyle Minimized
+$motoProc = Start-Process -FilePath $PythonBin -ArgumentList "-m moto.server -H 127.0.0.1 -p 5050" -PassThru -WindowStyle Minimized
+$apiProc = Start-Process -FilePath $PythonBin -ArgumentList "-m uvicorn app.main:app --host 127.0.0.1 --port 8000" -WorkingDirectory (Join-Path $RepoRoot "backend") -PassThru -WindowStyle Minimized
 $uiProc = Start-Process -FilePath $NpmCmd -ArgumentList "run dev" -WorkingDirectory (Join-Path $RepoRoot "frontend") -PassThru -WindowStyle Minimized
 
 $allReady = $false

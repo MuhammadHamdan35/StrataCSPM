@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Play, RotateCcw, AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, Download, Play, RotateCcw } from "lucide-react";
 import type {
   ComplianceSummary,
   DrawerItem,
@@ -10,6 +10,7 @@ import type {
   Severity,
   ViewId,
 } from "../types";
+import { SegmentedControl } from "./SegmentedControl";
 import {
   ExposureTag,
   ResourceSeverityBar,
@@ -137,23 +138,23 @@ export function PostureOverview({
 
   return (
     <div className="space-y-6">
-      {/* Action Strip */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={onRunScan}
-            className="h-8 px-3.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] bg-[#0067B8] hover:bg-[#005A9E] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-[#FFFFFF] disabled:opacity-50 transition-colors"
+            className="h-[32px] px-3.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[7px] bg-[#0071E3] hover:bg-[#0077ED] active:bg-[#0062CC] dark:bg-[#0A84FF] dark:hover:bg-[#1E8FFF] text-[#FFFFFF] shadow-[0_1px_2px_rgba(0,113,227,0.22)] disabled:opacity-50 transition-colors duration-150 ease-apple"
           >
-            <Play size={13} strokeWidth={1.75} />
+            <Play size={12.5} strokeWidth={1.85} />
             {busyAction === "scan" ? "Scanning..." : "Run Scan"}
           </button>
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={onResetSeed}
-            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+            className="hig-btn h-[32px] px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium disabled:opacity-50"
           >
             <RotateCcw size={13} strokeWidth={1.5} />
             Reset Baseline
@@ -162,7 +163,7 @@ export function PostureOverview({
             type="button"
             disabled={busyAction !== null}
             onClick={onSimulateDrift}
-            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+            className="hig-btn h-[32px] px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium disabled:opacity-50"
           >
             <AlertTriangle size={13} strokeWidth={1.5} />
             Simulate Drift
@@ -171,7 +172,7 @@ export function PostureOverview({
             type="button"
             disabled={!scan || busyAction !== null}
             onClick={onExportSarif}
-            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+            className="hig-btn h-[32px] px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium disabled:opacity-50"
           >
             <Download size={13} strokeWidth={1.5} />
             Export SARIF
@@ -179,23 +180,23 @@ export function PostureOverview({
         </div>
 
         {scan && (
-          <span className="font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+          <span className="font-mono text-[11px] text-[#86868B] dark:text-[#A1A1A6] tabular-nums">
             Scan #{scan.id} · {new Date(scan.created_at).toISOString().replace("T", " ").slice(0, 19)} UTC
           </span>
         )}
       </div>
 
-      {/* Flat 4-column KPI strip separated by 1px hairline dividers */}
-      <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB] dark:divide-[#2A2E37]">
+      {/* Unified 4-Column Grouped KPI Strip */}
+      <div className="hig-surface grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.08] dark:divide-white/[0.09] overflow-hidden">
         <button
           type="button"
           onClick={() => setActiveTab("controls")}
-          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+          className="px-5 py-4 text-left hover:bg-[#F5F5F7]/70 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple"
         >
-          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+          <div className="text-[28px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums leading-none">
             {compliance ? `${compliance.compliance_percent.toFixed(1)}%` : "--"}
           </div>
-          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+          <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-2">
             Compliance Score
           </div>
         </button>
@@ -203,12 +204,12 @@ export function PostureOverview({
         <button
           type="button"
           onClick={() => onNavigate("findings")}
-          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+          className="px-5 py-4 text-left hover:bg-[#F5F5F7]/70 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple"
         >
-          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+          <div className="text-[28px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums leading-none">
             {scan?.total_findings ?? 0}
           </div>
-          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+          <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-2">
             Active Findings
           </div>
         </button>
@@ -216,12 +217,12 @@ export function PostureOverview({
         <button
           type="button"
           onClick={() => onNavigate("drift")}
-          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+          className="px-5 py-4 text-left hover:bg-[#F5F5F7]/70 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple"
         >
-          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+          <div className="text-[28px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums leading-none">
             {scan?.drift_count ?? 0}
           </div>
-          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+          <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-2">
             Configuration Drifts
           </div>
         </button>
@@ -229,18 +230,18 @@ export function PostureOverview({
         <button
           type="button"
           onClick={() => onNavigate("iam")}
-          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+          className="px-5 py-4 text-left hover:bg-[#F5F5F7]/70 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple"
         >
-          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+          <div className="text-[28px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums leading-none">
             {scan?.iam_path_count ?? 0}
           </div>
-          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+          <div className="text-[12px] text-[#6E6E73] dark:text-[#A1A1A6] mt-2">
             IAM Attack Paths
           </div>
         </button>
       </div>
 
-      {/* Single Understated Horizontal Posture Breakdown Bar */}
+      {/* Refined 6px Segmented Posture Severity Bar */}
       <PostureBreakdownBar
         critical={scan?.critical_count ?? 0}
         high={scan?.high_count ?? 0}
@@ -250,10 +251,14 @@ export function PostureOverview({
         onSelectSeverity={setSevFilter}
       />
 
+      {/* Quiet Bordered Escalation Callout Strip (neutral surface + 3px crimson left accent) */}
       {iamPaths.length > 0 && (
-        <div className="px-4 py-2.5 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-          <span className="text-[#111827] dark:text-[#F3F4F6]">
-            <span className="font-mono text-[11px] font-medium text-[#B91C1C] dark:text-[#F87171] mr-2">
+        <div
+          className="hig-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]"
+          style={{ borderLeftWidth: "3px", borderLeftColor: "#D70015" }}
+        >
+          <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#D70015] dark:text-[#FF453A] mr-2">
               PRIV-ESCALATION
             </span>
             {iamPaths.length} reachable IAM attack {iamPaths.length === 1 ? "path" : "paths"} detected to full account admin.
@@ -261,54 +266,51 @@ export function PostureOverview({
           <button
             type="button"
             onClick={() => onNavigate("iam")}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0067B8] dark:text-[#3B82F6] hover:underline"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:underline"
           >
-            Inspect Attack Paths <ArrowRight size={13} strokeWidth={1.5} />
+            Inspect Attack Paths
+            <ArrowRight size={13} strokeWidth={1.5} />
           </button>
         </div>
       )}
 
-      {/* Clean Underline Tabs: Cloud Resources | Findings | CIS Controls */}
-      <div>
-        <div className="border-b border-[#E5E7EB] dark:border-[#2A2E37] flex items-center gap-6 text-[13px]">
-          {[
-            { id: "resources", label: "Cloud Resources", count: cloudResources.length },
-            { id: "findings", label: "Findings", count: filteredFindings.length },
-            { id: "controls", label: "CIS Controls", count: compliance?.controls.length ?? 0 },
-          ].map((t) => {
-            const isActive = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id as typeof activeTab)}
-                className={`py-2.5 font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                  isActive
-                    ? "border-[#0067B8] dark:border-[#3B82F6] text-[#111827] dark:text-[#F3F4F6]"
-                    : "border-transparent text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
-                }`}
-              >
-                <span>{t.label}</span>
-                <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
-                  {t.count}
-                </span>
-              </button>
-            );
-          })}
+      {/* macOS Segmented Control + Grouped Table */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            ariaLabel="Overview Table View"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "resources", label: "Cloud Resources", count: cloudResources.length },
+              { value: "findings", label: "Findings", count: filteredFindings.length },
+              { value: "controls", label: "CIS Controls", count: compliance?.controls.length ?? 0 },
+            ]}
+          />
+
+          {sevFilter !== "ALL" && (
+            <button
+              type="button"
+              onClick={() => setSevFilter("ALL")}
+              className="font-mono text-[11px] text-[#0071E3] dark:text-[#0A84FF] hover:underline"
+            >
+              Clear {sevFilter} filter
+            </button>
+          )}
         </div>
 
-        <div className="mt-0 border-x border-b border-[#E5E7EB] dark:border-[#2A2E37] rounded-b-[6px] overflow-x-auto bg-[#FFFFFF] dark:bg-[#16181D]">
+        <div className="hig-surface overflow-x-auto">
           {activeTab === "resources" && (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                <tr className="border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7]/70 dark:bg-[#242426]/60 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
                   <th className="px-4 py-2.5">Resource</th>
                   <th className="px-4 py-2.5">Service</th>
-                  <th className="px-4 py-2.5 w-[220px]">Finding Breakdown</th>
+                  <th className="px-4 py-2.5 w-[240px]">Finding Breakdown</th>
                   <th className="px-4 py-2.5 text-right">Drifts</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                 {cloudResources.length > 0 ? (
                   cloudResources.map((r) => {
                     const target: DrawerItem | null = r.firstFinding
@@ -320,9 +322,9 @@ export function PostureOverview({
                       <tr
                         key={r.resource_id}
                         onClick={() => target && onSelectItem(target)}
-                        className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors text-[12.5px]"
+                        className="h-[42px] cursor-pointer hover:bg-[#F5F5F7]/75 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple text-[12.5px]"
                       >
-                        <td className="px-4 py-2 font-mono text-[12px] text-[#0067B8] dark:text-[#3B82F6]">
+                        <td className="px-4 py-2 font-mono text-[12px] text-[#0071E3] dark:text-[#0A84FF]">
                           {r.resource_id}
                         </td>
                         <td className="px-4 py-2">
@@ -338,7 +340,7 @@ export function PostureOverview({
                             onClickSeverity={(sev) => setSevFilter(sev)}
                           />
                         </td>
-                        <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#111827] dark:text-[#F3F4F6]">
+                        <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {r.driftCount}
                         </td>
                       </tr>
@@ -348,7 +350,7 @@ export function PostureOverview({
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                      className="px-4 py-12 text-center text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]"
                     >
                       No misconfigured cloud resources in the active scan.
                     </td>
@@ -361,7 +363,7 @@ export function PostureOverview({
           {activeTab === "findings" && (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                <tr className="border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7]/70 dark:bg-[#242426]/60 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
                   <th className="px-4 py-2.5">Severity</th>
                   <th className="px-4 py-2.5">Finding</th>
                   <th className="px-4 py-2.5">Control</th>
@@ -369,27 +371,27 @@ export function PostureOverview({
                   <th className="px-4 py-2.5">Resource</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                 {filteredFindings.length > 0 ? (
                   filteredFindings.map((f) => (
                     <tr
                       key={f.id}
                       onClick={() => onSelectItem({ kind: "finding", data: f })}
-                      className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors text-[12.5px]"
+                      className="h-[42px] cursor-pointer hover:bg-[#F5F5F7]/75 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple text-[12.5px]"
                     >
                       <td className="px-4 py-2 whitespace-nowrap">
                         <SeverityBadge severity={f.severity} />
                       </td>
-                      <td className="px-4 py-2 text-[#111827] dark:text-[#F3F4F6] max-w-[320px] truncate">
+                      <td className="px-4 py-2 text-[#1D1D1F] dark:text-[#F5F5F7] max-w-[320px] truncate">
                         {f.title}
                       </td>
-                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#6E6E73] dark:text-[#A1A1A6] whitespace-nowrap">
                         {f.cis_control} / {f.nist_control}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
                         <ExposureTag ruleId={f.rule_id} />
                       </td>
-                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#0067B8] dark:text-[#3B82F6] whitespace-nowrap">
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#0071E3] dark:text-[#0A84FF] whitespace-nowrap">
                         {f.resource_id}
                       </td>
                     </tr>
@@ -398,7 +400,7 @@ export function PostureOverview({
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                      className="px-4 py-12 text-center text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]"
                     >
                       No findings match the active severity filter.
                     </td>
@@ -411,27 +413,27 @@ export function PostureOverview({
           {activeTab === "controls" && (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                <tr className="border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7]/70 dark:bg-[#242426]/60 text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
                   <th className="px-4 py-2.5">Control</th>
                   <th className="px-4 py-2.5">Posture Requirement</th>
                   <th className="px-4 py-2.5 text-right">Findings</th>
                   <th className="px-4 py-2.5 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                 {compliance && compliance.controls.length > 0 ? (
                   compliance.controls.map((c) => (
                     <tr
                       key={c.control_id}
-                      className="h-10 hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] text-[12.5px]"
+                      className="h-[42px] hover:bg-[#F5F5F7]/75 dark:hover:bg-[#242426] transition-colors duration-150 ease-apple text-[12.5px]"
                     >
-                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6] whitespace-nowrap">
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
                         {c.control_id}
                       </td>
-                      <td className="px-4 py-2 text-[#374151] dark:text-[#D1D5DB]">
+                      <td className="px-4 py-2 text-[#6E6E73] dark:text-[#A1A1A6]">
                         {c.title}
                       </td>
-                      <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#111827] dark:text-[#F3F4F6]">
+                      <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {c.finding_count}
                       </td>
                       <td className="px-4 py-2 text-right">
@@ -443,7 +445,7 @@ export function PostureOverview({
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                      className="px-4 py-12 text-center text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]"
                     >
                       Run a scan to evaluate CIS AWS v3.0 control compliance.
                     </td>

@@ -31,7 +31,7 @@ def _client(service: str, endpoint_url: str, region: str) -> Any:
 
 
 def _reset_moto(endpoint_url: str) -> bool:
-    if not endpoint_url or "127.0.0.1" not in endpoint_url and "localhost" not in endpoint_url:
+    if not endpoint_url or "amazonaws.com" in endpoint_url.lower():
         return False
     req = urllib.request.Request(f"{endpoint_url.rstrip('/')}/moto-api/reset", method="POST")
     with urllib.request.urlopen(req, timeout=10) as resp:

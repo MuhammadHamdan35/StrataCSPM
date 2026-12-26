@@ -1,0 +1,51 @@
+services:
+  moto:
+    image: motoserver/moto:latest
+    environment:
+      MOTO_PORT: "5050"
+    ports:
+      - "5050:5050"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5050/moto-api/data.json', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      AWS_ENDPOINT_URL: "http://moto:5050"
+      AWS_DEFAULT_REGION: "us-east-1"
+      AWS_ACCESS_KEY_ID: "testing"
+      AWS_SECRET_ACCESS_KEY: "testing"
+      OPA_BIN: "/usr/local/bin/opa"
+      STRATACSPM_DB_PATH: "/app/data/stratacspm.db"
+    volumes:
+      - stratacspm_data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      moto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  stratacspm_data:

@@ -16,18 +16,18 @@ export function PostureBreakdownBar({
   onSelectSeverity: (sev: Severity | "ALL") => void;
 }) {
   const items: Array<{ key: Severity; label: string; count: number; color: string }> = [
-    { key: "CRITICAL", label: "Critical", count: critical, color: "#B91C1C" },
-    { key: "HIGH", label: "High", count: high, color: "#C2410C" },
-    { key: "MEDIUM", label: "Medium", count: medium, color: "#A16207" },
-    { key: "LOW", label: "Low", count: low, color: "#6B7280" },
+    { key: "CRITICAL", label: "Critical", count: critical, color: "#D70015" },
+    { key: "HIGH", label: "High", count: high, color: "#C93400" },
+    { key: "MEDIUM", label: "Medium", count: medium, color: "#9A6700" },
+    { key: "LOW", label: "Low", count: low, color: "#86868B" },
   ];
   const total = critical + high + medium + low;
 
   return (
-    <div className="space-y-2">
-      <div className="h-[6px] w-full rounded-[2px] bg-[#E5E7EB] dark:bg-[#2A2E37] overflow-hidden flex">
+    <div className="space-y-2.5">
+      <div className="h-[6px] w-full rounded-[3px] bg-[#ECECEF] dark:bg-[#2C2C2E] overflow-hidden flex">
         {total === 0 ? (
-          <div className="h-full w-full bg-[#15803D]" title="Clean baseline" />
+          <div className="h-full w-full bg-[#248A3D]" title="All policy checks passing" />
         ) : (
           items.map((item) => {
             if (item.count === 0) return null;
@@ -40,7 +40,7 @@ export function PostureBreakdownBar({
                 onClick={() => onSelectSeverity(activeSeverity === item.key ? "ALL" : item.key)}
                 title={`${item.label}: ${item.count}`}
                 style={{ width: `${pct}%`, backgroundColor: item.color }}
-                className={`h-full border-r border-white/50 dark:border-[#16181D] last:border-r-0 cursor-pointer transition-opacity ${
+                className={`h-full border-r border-white/60 dark:border-[#1C1C1E] last:border-r-0 cursor-pointer transition-opacity duration-150 ${
                   dimmed ? "opacity-25" : "opacity-100"
                 }`}
               />
@@ -58,10 +58,10 @@ export function PostureBreakdownBar({
                 key={item.key}
                 type="button"
                 onClick={() => onSelectSeverity(isActive ? "ALL" : item.key)}
-                className={`inline-flex items-center gap-1.5 transition-colors ${
+                className={`inline-flex items-center gap-1.5 transition-colors duration-150 ${
                   isActive
-                    ? "text-[#0067B8] dark:text-[#3B82F6] font-medium"
-                    : "text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+                    ? "text-[#0071E3] dark:text-[#0A84FF] font-medium"
+                    : "text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
                 }`}
               >
                 <span
@@ -69,7 +69,7 @@ export function PostureBreakdownBar({
                   style={{ backgroundColor: item.color }}
                 />
                 <span>{item.label}</span>
-                <span className="font-mono text-[#111827] dark:text-[#F3F4F6] tabular-nums">
+                <span className="font-mono text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
                   {item.count}
                 </span>
               </button>
@@ -77,7 +77,7 @@ export function PostureBreakdownBar({
           })}
         </div>
 
-        <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+        <span className="font-mono text-[11px] text-[#86868B] dark:text-[#A1A1A6] tabular-nums">
           {total === 0 ? "All policy checks passing" : `${total} total findings`}
         </span>
       </div>
@@ -88,31 +88,31 @@ export function PostureBreakdownBar({
 export function CodeDiffView({ content }: { content: string }) {
   const lines = content.split("\n");
   return (
-    <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#111315] overflow-x-auto font-mono text-[11.5px] leading-[1.6] py-1">
+    <div className="rounded-[8px] border border-black/[0.08] dark:border-white/[0.09] bg-[#F2F2F5] dark:bg-[#242426] overflow-x-auto font-mono text-[11px] leading-[1.6] py-1.5">
       {lines.map((line, idx) => {
         const isAdd = line.startsWith("+") && !line.startsWith("+++");
         const isDel = line.startsWith("-") && !line.startsWith("---");
         const isHunk = line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++");
-        const rowBg = isAdd
-          ? "bg-[#F0FDF4] dark:bg-[#13261B]"
+        const rowStyle = isAdd
+          ? { borderLeft: "2px solid #248A3D" }
           : isDel
-          ? "bg-[#FEF2F2] dark:bg-[#2A1517]"
-          : isHunk
-          ? "bg-[#F3F4F6] dark:bg-[#1D2026]"
-          : "";
+          ? { borderLeft: "2px solid #D70015" }
+          : { borderLeft: "2px solid transparent" };
         const color = isAdd
-          ? "text-[#15803D] dark:text-[#4ADE80]"
+          ? "text-[#248A3D] dark:text-[#30D158]"
           : isDel
-          ? "text-[#B91C1C] dark:text-[#F87171]"
+          ? "text-[#D70015] dark:text-[#FF453A]"
           : isHunk
-          ? "text-[#0067B8] dark:text-[#60A5FA]"
-          : "text-[#111827] dark:text-[#E5E7EB]";
+          ? "text-[#0071E3] dark:text-[#0A84FF]"
+          : "text-[#1D1D1F] dark:text-[#F5F5F7]";
         return (
-          <div key={idx} className={`flex min-w-max ${rowBg}`}>
-            <span className="w-8 shrink-0 select-none text-right pr-2 text-[#9CA3AF] border-r border-[#E5E7EB] dark:border-[#2A2E37] tabular-nums">
+          <div key={idx} className="flex min-w-0" style={rowStyle}>
+            <span className="w-8 shrink-0 select-none text-right pr-2.5 text-[#86868B] tabular-nums">
               {idx + 1}
             </span>
-            <span className={`px-3 whitespace-pre ${color}`}>{line || " "}</span>
+            <span className={`px-2.5 min-w-0 whitespace-pre-wrap break-words ${color}`}>
+              {line || " "}
+            </span>
           </div>
         );
       })}
@@ -138,27 +138,27 @@ const REGO_KEYWORDS = new Set([
 
 function highlightRegoLine(line: string) {
   if (line.trimStart().startsWith("#")) {
-    return <span className="text-[#6B7280] italic">{line}</span>;
+    return <span className="text-[#86868B] italic">{line}</span>;
   }
   const tokens = line.split(/("[^"]*"|\b[a-zA-Z_][a-zA-Z0-9_]*\b)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith('"') && tok.endsWith('"')) {
       return (
-        <span key={i} className="text-[#15803D] dark:text-[#4ADE80]">
+        <span key={i} className="text-[#248A3D] dark:text-[#30D158]">
           {tok}
         </span>
       );
     }
     if (REGO_KEYWORDS.has(tok)) {
       return (
-        <span key={i} className="text-[#0067B8] dark:text-[#60A5FA] font-medium">
+        <span key={i} className="text-[#0071E3] dark:text-[#0A84FF] font-medium">
           {tok}
         </span>
       );
     }
     if (tok === "rego" || tok === "v1" || tok === "input" || tok === "object" || tok === "sprintf") {
       return (
-        <span key={i} className="text-[#A16207] dark:text-[#FACC15]">
+        <span key={i} className="text-[#9A6700] dark:text-[#FFD60A]">
           {tok}
         </span>
       );
@@ -170,10 +170,10 @@ function highlightRegoLine(line: string) {
 export function RegoCodeView({ source }: { source: string }) {
   const lines = source.split("\n");
   return (
-    <div className="bg-[#F8F9FA] dark:bg-[#111315] overflow-x-auto font-mono text-[12px] leading-[1.65] py-3 text-[#111827] dark:text-[#E5E7EB]">
+    <div className="bg-[#F2F2F5] dark:bg-[#242426] overflow-x-auto font-mono text-[12px] leading-[1.68] py-3 text-[#1D1D1F] dark:text-[#F5F5F7]">
       {lines.map((line, idx) => (
-        <div key={idx} className="flex min-w-max hover:bg-[#F3F4F6] dark:hover:bg-[#1D2026]">
-          <span className="w-10 shrink-0 select-none text-right pr-3 text-[#9CA3AF] tabular-nums">
+        <div key={idx} className="flex min-w-max hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+          <span className="w-10 shrink-0 select-none text-right pr-3 text-[#86868B] tabular-nums">
             {idx + 1}
           </span>
           <span className="pr-5 whitespace-pre">{line ? highlightRegoLine(line) : " "}</span>

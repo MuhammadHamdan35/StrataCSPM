@@ -72,7 +72,7 @@ export function CommandPalette({
       { id: "nav-overview", group: "Navigate", label: "Overview", meta: "Posture score and cloud resources", icon: LayoutDashboard, onSelect: () => onNavigate("overview") },
       { id: "nav-findings", group: "Navigate", label: "Findings", meta: `${findings.length} policy findings`, icon: ShieldAlert, onSelect: () => onNavigate("findings") },
       { id: "nav-drift", group: "Navigate", label: "Configuration Drift", meta: `${drifts.length} drift records`, icon: Activity, onSelect: () => onNavigate("drift") },
-      { id: "nav-iam", group: "Navigate", label: "IAM Attack Paths", meta: "Directed escalation graph", icon: GitBranch, onSelect: () => onNavigate("iam") },
+      { id: "nav-iam", group: "Navigate", label: "IAM Attack Paths", meta: "Interactive privilege escalation graph", icon: GitBranch, onSelect: () => onNavigate("iam") },
       { id: "nav-policies", group: "Navigate", label: "Policy Engine (OPA)", meta: `${policies.length} Rego v1 policy checks`, icon: FileCode2, onSelect: () => onNavigate("policies") },
       { id: "nav-history", group: "Navigate", label: "Scan History", meta: "SQLite posture snapshots", icon: History, onSelect: () => onNavigate("history") },
     ];
@@ -122,10 +122,10 @@ export function CommandPalette({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4">
-      <div className="fixed inset-0 bg-black/20 dark:bg-black/55" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-[540px] rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] overflow-hidden">
-        <div className="flex items-center gap-2.5 px-3.5 h-11 border-b border-[#E5E7EB] dark:border-[#2A2E37]">
-          <Search size={14} strokeWidth={1.5} className="text-[#6B7280] shrink-0" />
+      <div className="fixed inset-0 bg-black/[0.16] dark:bg-black/[0.55]" onClick={onClose} aria-hidden="true" />
+      <div className="relative w-full max-w-[540px] rounded-[10px] border border-black/[0.10] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#2C2C2E] shadow-[0_8px_32px_rgba(0,0,0,0.10)] dark:shadow-[0_16px_48px_rgba(0,0,0,0.55)] overflow-hidden">
+        <div className="flex items-center gap-2.5 px-4 h-12 border-b border-black/[0.08] dark:border-white/[0.09]">
+          <Search size={14} strokeWidth={1.5} className="text-[#86868B] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -139,22 +139,22 @@ export function CommandPalette({
               }
             }}
             placeholder="Jump to view, finding, cloud resource, or policy..."
-            className="flex-1 bg-transparent text-[13px] text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none"
+            className="flex-1 bg-transparent text-[13px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] focus:outline-none"
           />
-          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[#6B7280] dark:text-[#9CA3AF]">
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#F2F2F5] dark:bg-[#242426] text-[#6E6E73] dark:text-[#A1A1A6]">
             Esc
           </kbd>
         </div>
 
         <div className="max-h-[340px] overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="py-8 text-center text-[12.5px] text-[#6E6E73] dark:text-[#A1A1A6]">
               No matching items.
             </div>
           ) : (
             groups.map((grp) => (
               <div key={grp} className="mb-1.5 last:mb-0">
-                <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#86868B]">
                   {grp}
                 </div>
                 {filtered
@@ -169,18 +169,18 @@ export function CommandPalette({
                           item.onSelect();
                           onClose();
                         }}
-                        className="w-full px-2.5 py-2 rounded-[4px] flex items-center gap-2.5 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
+                        className="w-full px-2.5 py-2 rounded-[7px] flex items-center gap-2.5 text-left hover:bg-[#F5F5F7] dark:hover:bg-[#3A3A3C] transition-colors duration-150 ease-apple"
                       >
-                        <Icon size={14} strokeWidth={1.5} className="text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
+                        <Icon size={14} strokeWidth={1.5} className="text-[#6E6E73] dark:text-[#A1A1A6] shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[12.5px] font-medium text-[#111827] dark:text-[#F3F4F6] truncate">
+                          <div className="text-[12.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
                             {item.label}
                           </div>
-                          <div className="font-mono text-[10.5px] text-[#6B7280] dark:text-[#9CA3AF] truncate">
+                          <div className="font-mono text-[10.5px] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
                             {item.meta}
                           </div>
                         </div>
-                        <CornerDownLeft size={12} strokeWidth={1.5} className="text-[#9CA3AF] shrink-0" />
+                        <CornerDownLeft size={12} strokeWidth={1.5} className="text-[#86868B] shrink-0" />
                       </button>
                     );
                   })}

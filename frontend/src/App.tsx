@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  ChevronRight,
   FileCode2,
   GitBranch,
   History,
@@ -22,6 +23,7 @@ import { InspectionDrawer } from "./components/InspectionDrawer";
 import { PolicyEngineView } from "./components/PolicyEngineView";
 import { PostureOverview } from "./components/PostureOverview";
 import { ScanHistoryView } from "./components/ScanHistoryView";
+import { SegmentedControl } from "./components/SegmentedControl";
 import type {
   ComplianceSummary,
   DrawerItem,
@@ -53,7 +55,7 @@ const NAV_ITEMS: NavItem[] = [
 const NAV_GROUPS: NavItem["group"][] = ["POSTURE", "ANALYSIS", "GOVERNANCE"];
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(false);
+  const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [activeView, setActiveView] = useState<ViewId>("overview");
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -72,9 +74,9 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (darkMode) root.classList.add("dark");
+    if (themeMode === "dark") root.classList.add("dark");
     else root.classList.remove("dark");
-  }, [darkMode]);
+  }, [themeMode]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -213,14 +215,14 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] overflow-hidden">
-      {/* Clean 48px Theme-Matched Top Bar */}
-      <header className="h-12 px-4 border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] overflow-hidden">
+      {/* Unified 52px macOS Toolbar */}
+      <header className="h-[52px] px-4 border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7] dark:bg-[#161618] flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setNavCollapsed((v) => !v)}
-            className="h-7 w-7 flex items-center justify-center rounded-[6px] text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F5F5F7] dark:hover:bg-[#1D2026] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+            className="h-7 w-7 flex items-center justify-center rounded-[7px] text-[#6E6E73] dark:text-[#A1A1A6] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] transition-colors duration-150 ease-apple"
             aria-label="Toggle sidebar"
           >
             {navCollapsed ? (
@@ -233,59 +235,61 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveView("overview")}
-            className="text-[14px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] shrink-0"
+            className="text-[13.5px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] shrink-0"
           >
             StrataCSPM
           </button>
 
-          <span className="h-4 w-px bg-[#E5E7EB] dark:bg-[#2A2E37] shrink-0" />
+          <ChevronRight size={13} strokeWidth={1.5} className="text-[#86868B] shrink-0" />
 
-          <h1 className="text-[13.5px] font-medium text-[#374151] dark:text-[#D1D5DB] truncate">
+          <h1 className="text-[13.5px] font-medium tracking-[-0.01em] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
             {activeNav.label}
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="hidden sm:flex items-center gap-2 h-8 px-2.5 w-60 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F5F5F7] dark:bg-[#111315] text-[12px] text-[#6B7280] dark:text-[#9CA3AF] hover:border-[#D1D5DB] dark:hover:border-[#374151]"
-          >
-            <Search size={13} strokeWidth={1.5} />
-            <span className="flex-1 text-left truncate">Search...</span>
-            <kbd className="font-mono text-[10px] px-1 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D]">
-              Ctrl K
-            </kbd>
-          </button>
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="hidden md:flex items-center gap-2 h-8 px-3 w-[270px] rounded-[7px] border border-black/[0.08] dark:border-white/[0.09] bg-[#FFFFFF] dark:bg-[#242426] text-[12px] text-[#86868B] dark:text-[#A1A1A6] hover:border-black/[0.16] dark:hover:border-white/[0.18] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors duration-150 ease-apple"
+        >
+          <Search size={13} strokeWidth={1.5} className="shrink-0" />
+          <span className="flex-1 text-left truncate">Search resources, rules...</span>
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] border border-black/[0.08] dark:border-white/[0.10] bg-[#F2F2F5] dark:bg-[#1C1C1E] text-[#6E6E73] dark:text-[#A1A1A6]">
+            Ctrl+K
+          </kbd>
+        </button>
 
-          <span className="hidden md:inline font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] px-2 py-1 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] whitespace-nowrap">
-            AWS-LOCAL {targetHost}
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="hidden lg:inline font-mono text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] px-2 py-1 rounded-[5px] border border-black/[0.08] dark:border-white/[0.09] bg-[#FFFFFF] dark:bg-[#242426] whitespace-nowrap">
+            AWS-LOCAL · {targetHost}
           </span>
 
-          <button
-            type="button"
-            onClick={() => setDarkMode((prev) => !prev)}
-            className="h-8 w-8 flex items-center justify-center rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F5F5F7] dark:hover:bg-[#1D2026]"
-            aria-label="Toggle Light and Dark mode"
-          >
-            {darkMode ? <Sun size={15} strokeWidth={1.5} /> : <Moon size={15} strokeWidth={1.5} />}
-          </button>
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Appearance"
+            value={themeMode}
+            onChange={setThemeMode}
+            options={[
+              { value: "light", label: <Sun size={13} strokeWidth={1.6} /> },
+              { value: "dark", label: <Moon size={13} strokeWidth={1.6} /> },
+            ]}
+          />
         </div>
       </header>
 
-      {/* Main Layout */}
+      {/* Window Body */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Collapsible 224px Left Navigation Rail */}
+        {/* Collapsible 224px macOS Sidebar */}
         <aside
           className={`${
-            navCollapsed ? "w-[56px]" : "w-[224px]"
-          } shrink-0 border-r border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F5F5F7] dark:bg-[#111315] flex flex-col transition-all duration-150`}
+            navCollapsed ? "w-[58px]" : "w-[224px]"
+          } shrink-0 border-r border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7] dark:bg-[#161618] flex flex-col transition-all duration-150 ease-apple`}
         >
-          <nav className="flex-1 py-3 space-y-5 overflow-y-auto">
+          <nav className="flex-1 py-3 px-2 space-y-5 overflow-y-auto">
             {NAV_GROUPS.map((group) => (
               <div key={group} className="space-y-0.5">
                 {!navCollapsed && (
-                  <div className="px-4 pb-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                  <div className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.04em] text-[#86868B] dark:text-[#86868B]">
                     {group}
                   </div>
                 )}
@@ -299,18 +303,32 @@ export default function App() {
                       type="button"
                       onClick={() => setActiveView(item.id)}
                       title={item.label}
-                      className={`w-full h-9 px-3.5 flex items-center gap-2.5 text-[13px] border-l-2 transition-colors ${
+                      className={`w-full h-[34px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-[13px] transition-colors duration-150 ease-apple ${
                         isActive
-                          ? "border-l-[#0067B8] dark:border-l-[#3B82F6] bg-[#E8EBF0] dark:bg-[#232730] text-[#111827] dark:text-[#F3F4F6] font-medium"
-                          : "border-l-transparent text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#ECEEF2] dark:hover:bg-[#1A1D24] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+                          ? "bg-[#0071E3]/[0.10] dark:bg-[#0A84FF]/[0.16] text-[#0071E3] dark:text-[#0A84FF] font-medium"
+                          : "text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                       }`}
                     >
-                      <Icon size={15} strokeWidth={1.5} className="shrink-0" />
+                      <Icon
+                        size={15}
+                        strokeWidth={1.55}
+                        className={`shrink-0 ${
+                          isActive
+                            ? "text-[#0071E3] dark:text-[#0A84FF]"
+                            : "text-[#6E6E73] dark:text-[#A1A1A6]"
+                        }`}
+                      />
                       {!navCollapsed && (
                         <>
                           <span className="truncate flex-1 text-left">{item.label}</span>
                           {count !== null && (
-                            <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+                            <span
+                              className={`font-mono text-[11px] tabular-nums ${
+                                isActive
+                                  ? "text-[#0071E3] dark:text-[#0A84FF]"
+                                  : "text-[#86868B] dark:text-[#A1A1A6]"
+                              }`}
+                            >
                               {count}
                             </span>
                           )}
@@ -324,22 +342,40 @@ export default function App() {
           </nav>
 
           {!navCollapsed && (
-            <div className="px-4 py-3 border-t border-[#E5E7EB] dark:border-[#2A2E37] font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] space-y-1">
-              <div className="flex justify-between">
-                <span>Moto API</span>
-                <span className="text-[#111827] dark:text-[#F3F4F6]">
+            <div className="mx-2 mb-3 px-3 py-2.5 rounded-[10px] border border-black/[0.08] dark:border-white/[0.09] bg-[#FFFFFF] dark:bg-[#1C1C1E] font-mono text-[11px] space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[#6E6E73] dark:text-[#A1A1A6]">Moto API</span>
+                <span
+                  className={
+                    health?.moto_ok
+                      ? "text-[#248A3D] dark:text-[#30D158] font-medium"
+                      : "text-[#D70015] dark:text-[#FF453A] font-medium"
+                  }
+                >
                   {health?.moto_ok ? "READY" : "OFFLINE"}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>OPA Engine</span>
-                <span className="text-[#111827] dark:text-[#F3F4F6]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#6E6E73] dark:text-[#A1A1A6]">OPA Engine</span>
+                <span
+                  className={
+                    health?.opa_ok
+                      ? "text-[#248A3D] dark:text-[#30D158] font-medium"
+                      : "text-[#D70015] dark:text-[#FF453A] font-medium"
+                  }
+                >
                   {health?.opa_ok ? "READY" : "OFFLINE"}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>SQLite</span>
-                <span className="text-[#111827] dark:text-[#F3F4F6]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#6E6E73] dark:text-[#A1A1A6]">SQLite</span>
+                <span
+                  className={
+                    health?.sqlite_ok
+                      ? "text-[#1D1D1F] dark:text-[#F5F5F7] font-medium"
+                      : "text-[#D70015] dark:text-[#FF453A] font-medium"
+                  }
+                >
                   {health?.sqlite_ok ? "OK" : "ERROR"}
                 </span>
               </div>
@@ -347,22 +383,22 @@ export default function App() {
           )}
         </aside>
 
-        {/* Workspace Canvas */}
-        <main className="flex-1 overflow-y-auto bg-[#FFFFFF] dark:bg-[#16181D]">
-          <div className="max-w-[1280px] mx-auto px-6 py-6 space-y-5">
+        {/* Primary Workspace Surface */}
+        <main className="flex-1 overflow-y-auto bg-[#FFFFFF] dark:bg-[#1C1C1E]">
+          <div className="max-w-[1260px] mx-auto px-6 py-6 space-y-5">
             {banner && (
               <div
-                className={`px-4 py-2.5 rounded-[6px] border text-[12.5px] flex items-center justify-between gap-3 ${
-                  banner.kind === "error"
-                    ? "border-[#FCA5A5] dark:border-[#7F1D1D] bg-[#FFFFFF] dark:bg-[#16181D] text-[#B91C1C] dark:text-[#F87171]"
-                    : "border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[#111827] dark:text-[#F3F4F6]"
-                }`}
+                className="px-4 py-2.5 rounded-[10px] border border-black/[0.08] dark:border-white/[0.09] bg-[#FFFFFF] dark:bg-[#242426] text-[12.5px] flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                style={{
+                  borderLeftWidth: "3px",
+                  borderLeftColor: banner.kind === "error" ? "#D70015" : "#0071E3",
+                }}
               >
-                <span>{banner.text}</span>
+                <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">{banner.text}</span>
                 <button
                   type="button"
                   onClick={() => setBanner(null)}
-                  className="text-[#6B7280] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+                  className="text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
                   aria-label="Dismiss message"
                 >
                   <X size={14} strokeWidth={1.5} />
@@ -398,7 +434,7 @@ export default function App() {
                 onSelect={(d) => setDrawerItem({ kind: "drift", data: d })}
               />
             )}
-            {activeView === "iam" && <IamPathsView paths={iamPaths} />}
+            {activeView === "iam" && <IamPathsView paths={iamPaths} themeMode={themeMode} />}
             {activeView === "policies" && <PolicyEngineView policies={policies} />}
             {activeView === "history" && (
               <ScanHistoryView

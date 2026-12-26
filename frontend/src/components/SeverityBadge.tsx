@@ -6,24 +6,24 @@ export const SEVERITY_META: Record<
   { text: string; darkText: string; bar: string }
 > = {
   CRITICAL: {
-    text: "text-[#B91C1C]",
-    darkText: "dark:text-[#F87171]",
-    bar: "#B91C1C",
+    text: "text-[#D70015]",
+    darkText: "dark:text-[#FF453A]",
+    bar: "#D70015",
   },
   HIGH: {
-    text: "text-[#C2410C]",
-    darkText: "dark:text-[#FB923C]",
-    bar: "#C2410C",
+    text: "text-[#C93400]",
+    darkText: "dark:text-[#FF9F0A]",
+    bar: "#C93400",
   },
   MEDIUM: {
-    text: "text-[#A16207]",
-    darkText: "dark:text-[#FACC15]",
-    bar: "#A16207",
+    text: "text-[#9A6700]",
+    darkText: "dark:text-[#FFD60A]",
+    bar: "#9A6700",
   },
   LOW: {
-    text: "text-[#4B5563]",
-    darkText: "dark:text-[#9CA3AF]",
-    bar: "#6B7280",
+    text: "text-[#6E6E73]",
+    darkText: "dark:text-[#A1A1A6]",
+    bar: "#86868B",
   },
 };
 
@@ -51,7 +51,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   const m = SEVERITY_META[severity] ?? SEVERITY_META.LOW;
   return (
     <span
-      className={`inline-flex items-center font-mono text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] leading-tight whitespace-nowrap ${m.text} ${m.darkText}`}
+      className={`inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.04em] px-2 py-[3px] rounded-[5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#242426] leading-none whitespace-nowrap ${m.text} ${m.darkText}`}
       style={{ borderLeftWidth: "2px", borderLeftColor: m.bar }}
     >
       {severity}
@@ -68,7 +68,7 @@ export function ExposureTag({
 }) {
   const label = getExposureTag(ruleId, isDrift);
   return (
-    <span className="inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.03em] px-1.5 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#374151] dark:text-[#D1D5DB] leading-tight whitespace-nowrap">
+    <span className="inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.03em] px-1.5 py-[3px] rounded-[5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#F2F2F5] dark:bg-[#242426] text-[#1D1D1F] dark:text-[#F5F5F7] leading-none whitespace-nowrap">
       {label}
     </span>
   );
@@ -78,14 +78,14 @@ export function StatusTag({ status }: { status: "PASS" | "FAIL" }) {
   const isPass = status === "PASS";
   return (
     <span
-      className={`inline-flex items-center font-mono text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] leading-tight whitespace-nowrap ${
+      className={`inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.04em] px-2 py-[3px] rounded-[5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#242426] leading-none whitespace-nowrap ${
         isPass
-          ? "text-[#15803D] dark:text-[#4ADE80]"
-          : "text-[#B91C1C] dark:text-[#F87171]"
+          ? "text-[#248A3D] dark:text-[#30D158]"
+          : "text-[#D70015] dark:text-[#FF453A]"
       }`}
       style={{
         borderLeftWidth: "2px",
-        borderLeftColor: isPass ? "#15803D" : "#B91C1C",
+        borderLeftColor: isPass ? "#248A3D" : "#D70015",
       }}
     >
       {isPass ? "PASS" : "FAIL"}
@@ -109,31 +109,31 @@ export function ResourceSeverityBar({
   onClickSeverity?: (sev: Severity) => void;
 }) {
   const segments: Array<{ key: Severity; count: number; color: string }> = [
-    { key: "CRITICAL", count: critical, color: "#B91C1C" },
-    { key: "HIGH", count: high, color: "#C2410C" },
-    { key: "MEDIUM", count: medium, color: "#A16207" },
-    { key: "LOW", count: low, color: "#6B7280" },
+    { key: "CRITICAL", count: critical, color: "#D70015" },
+    { key: "HIGH", count: high, color: "#C93400" },
+    { key: "MEDIUM", count: medium, color: "#9A6700" },
+    { key: "LOW", count: low, color: "#86868B" },
   ];
   const total = critical + high + medium + low;
 
   if (total === 0) {
     if (driftCount === 0) {
       return (
-        <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+        <span className="font-mono text-[11px] text-[#86868B] dark:text-[#A1A1A6]">
           PASS
         </span>
       );
     }
     return (
-      <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+      <span className="font-mono text-[11px] text-[#86868B] dark:text-[#A1A1A6] tabular-nums">
         0
       </span>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 min-w-[140px]">
-      <div className="flex-1 h-[6px] rounded-[2px] bg-[#E5E7EB] dark:bg-[#2A2E37] overflow-hidden flex">
+    <div className="flex items-center gap-2.5 min-w-[140px]">
+      <div className="flex-1 h-[6px] rounded-[3px] bg-[#ECECEF] dark:bg-[#2C2C2E] overflow-hidden flex">
         {segments.map((seg) => {
           if (seg.count === 0) return null;
           const pct = (seg.count / total) * 100;
@@ -150,14 +150,14 @@ export function ResourceSeverityBar({
               }}
               title={`${seg.key}: ${seg.count}`}
               style={{ width: `${pct}%`, backgroundColor: seg.color }}
-              className={`h-full border-r border-white/40 dark:border-[#16181D] last:border-r-0 ${
+              className={`h-full border-r border-white/50 dark:border-[#1C1C1E] last:border-r-0 transition-opacity duration-150 ${
                 onClickSeverity ? "cursor-pointer hover:opacity-80" : "cursor-default"
               }`}
             />
           );
         })}
       </div>
-      <span className="font-mono text-[10.5px] text-[#111827] dark:text-[#F3F4F6] tabular-nums w-5 text-right">
+      <span className="font-mono text-[11px] text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums w-5 text-right">
         {total}
       </span>
     </div>
@@ -177,8 +177,8 @@ export function ServiceLabel({ service }: { service: string }) {
   const meta = SERVICE_META[key] ?? { label: service.toUpperCase(), icon: Shield };
   const Icon = meta.icon;
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#374151] dark:text-[#D1D5DB] whitespace-nowrap">
-      <Icon size={14} strokeWidth={1.5} className="text-[#6B7280] dark:text-[#9CA3AF]" />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#1D1D1F] dark:text-[#F5F5F7] whitespace-nowrap">
+      <Icon size={13.5} strokeWidth={1.5} className="text-[#6E6E73] dark:text-[#A1A1A6]" />
       {meta.label}
     </span>
   );
