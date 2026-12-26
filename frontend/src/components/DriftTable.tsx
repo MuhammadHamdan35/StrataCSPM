@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowUpDown, Search } from "lucide-react";
 import type { DriftRecord, Severity } from "../types";
-import { SeverityBadge } from "./SeverityBadge";
+import { ServiceChip, SeverityBadge } from "./SeverityBadge";
 
 interface DriftTableProps {
   drifts: DriftRecord[];
@@ -37,33 +37,33 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
         cell: ({ row }) => <SeverityBadge severity={row.original.severity} />,
       },
       {
+        accessorKey: "service",
+        header: "Service",
+        cell: ({ getValue }) => <ServiceChip service={String(getValue())} />,
+      },
+      {
         accessorKey: "resource_id",
         header: "Resource",
-        cell: ({ row }) => (
-          <div>
-            <div className="font-mono text-[12px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-              {row.original.resource_id}
-            </div>
-            <div className="font-mono text-[10.5px] uppercase text-[#6E6E73] dark:text-[#98989D] mt-0.5">
-              {row.original.service}
-            </div>
-          </div>
+        cell: ({ getValue }) => (
+          <span className="font-mono text-[11.5px] font-medium text-[#111111] dark:text-[#FAFAFA]">
+            {String(getValue())}
+          </span>
         ),
       },
       {
         accessorKey: "attribute",
         header: "Drifted Attribute",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11.5px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+          <span className="font-mono text-[11.5px] text-[#111111] dark:text-[#FAFAFA]">
             {String(getValue())}
           </span>
         ),
       },
       {
         accessorKey: "expected_value",
-        header: "Expected Baseline",
+        header: "Expected",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] max-w-[220px] truncate block">
+          <span className="font-mono text-[11px] text-[#067647] dark:text-[#47CD89] max-w-[200px] truncate block">
             {String(getValue())}
           </span>
         ),
@@ -72,7 +72,7 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
         accessorKey: "live_value",
         header: "Live Value",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] text-[#D70015] dark:text-[#FF453A] max-w-[240px] truncate block">
+          <span className="font-mono text-[11px] text-[#B42318] dark:text-[#F97066] max-w-[220px] truncate block">
             {String(getValue())}
           </span>
         ),
@@ -81,7 +81,7 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
         accessorKey: "cis_control",
         header: "Control",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D]">
+          <span className="font-mono text-[11px] text-[#666666] dark:text-[#A1A1AA]">
             {String(getValue())}
           </span>
         ),
@@ -102,23 +102,19 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
   });
 
   return (
-    <div className="rounded-[12px] bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+    <div className="surface-card overflow-hidden">
       <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
         <div className="relative">
-          <Search
-            size={14}
-            strokeWidth={1.5}
-            className="absolute left-2.5 top-2 text-[#8E8E93]"
-          />
+          <Search size={13} strokeWidth={1.6} className="absolute left-2.5 top-2.5 text-[#71717A]" />
           <input
             type="text"
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Search drifted resource or attribute..."
-            className="h-8 pl-8 pr-3 w-72 text-[12.5px] border border-black/[0.08] dark:border-white/[0.12] bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[8px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#0071E3] dark:focus:border-[#0A84FF] transition-colors"
+            placeholder="Filter drifted resource or attribute..."
+            className="h-8 pl-8 pr-3 w-72 text-[12.5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#0F0F11] rounded-[6px] text-[#111111] dark:text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none focus:border-[#0066FF]"
           />
         </div>
-        <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+        <span className="font-mono text-[11px] text-[#666666] dark:text-[#A1A1AA] tabular-nums">
           {drifts.length} drift {drifts.length === 1 ? "record" : "records"}
         </span>
       </div>
@@ -129,33 +125,33 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
             {table.getHeaderGroups().map((hg) => (
               <tr
                 key={hg.id}
-                className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7]/70 dark:bg-[#161618]"
+                className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFA] dark:bg-[#0F0F11]"
               >
                 {hg.headers.map((header) => (
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className="px-5 py-2.5 text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D] cursor-pointer select-none whitespace-nowrap"
+                    className="px-5 py-2.5 text-[10.5px] font-mono uppercase tracking-[0.05em] text-[#666666] dark:text-[#A1A1AA] font-medium cursor-pointer select-none whitespace-nowrap"
                   >
                     <span className="inline-flex items-center gap-1">
                       {flexRender(header.column.columnDef.header, header.getContext())}
-                      <ArrowUpDown size={11} strokeWidth={1.5} className="text-[#8E8E93]" />
+                      <ArrowUpDown size={11} strokeWidth={1.5} className="text-[#A1A1AA]" />
                     </span>
                   </th>
                 ))}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+          <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
             {table.getRowModel().rows.length > 0 ? (
               table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
                   onClick={() => onSelect(row.original)}
-                  className="cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
+                  className="cursor-pointer hover:bg-[#FAFAFA] dark:hover:bg-[#19191D] transition-colors"
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-5 py-3 whitespace-nowrap align-middle">
+                    <td key={cell.id} className="px-5 py-2.5 whitespace-nowrap align-middle">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}
@@ -165,9 +161,9 @@ export function DriftTable({ drifts, onSelect }: DriftTableProps) {
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-5 py-12 text-center text-[13px] text-[#6E6E73] dark:text-[#98989D]"
+                  className="px-5 py-12 text-center text-[13px] text-[#666666] dark:text-[#A1A1AA]"
                 >
-                  No configuration drift detected against hardened_aws.json.
+                  Zero configuration drift detected against hardened_aws.json.
                 </td>
               </tr>
             )}

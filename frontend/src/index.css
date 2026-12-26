@@ -22,14 +22,47 @@
   }
 }
 
+@layer components {
+  .surface-card {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+  }
+
+  .dark .surface-card {
+    background-color: #141417;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
+  }
+
+  .surface-card-interactive {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+    transition: box-shadow 140ms ease, background-color 140ms ease;
+  }
+
+  .surface-card-interactive:hover {
+    box-shadow: 0 0 0 1px rgba(0, 102, 255, 0.38), 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .surface-card-interactive {
+    background-color: #141417;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
+  }
+
+  .dark .surface-card-interactive:hover {
+    background-color: #19191d;
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.55);
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle macOS-style scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -37,18 +70,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.16);
-  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.28);
 }

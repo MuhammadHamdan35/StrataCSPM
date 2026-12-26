@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  ChevronRight,
   Download,
   FileCode2,
   GitBranch,
@@ -10,12 +11,14 @@ import {
   Moon,
   Play,
   RotateCcw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sun,
   X,
 } from "lucide-react";
 import { api } from "./api";
+import { CommandPalette } from "./components/CommandPalette";
 import { DriftTable } from "./components/DriftTable";
 import { FindingsTable } from "./components/FindingsTable";
 import { IamPathsView } from "./components/IamPathsView";
@@ -35,53 +38,66 @@ import type {
   ViewId,
 } from "./types";
 
-const NAV_ITEMS: Array<{
+interface NavItem {
   id: ViewId;
+  group: "POSTURE" | "GRAPH & DRIFT" | "GOVERNANCE";
   label: string;
   subtitle: string;
   icon: typeof LayoutDashboard;
-}> = [
+}
+
+const NAV_ITEMS: NavItem[] = [
   {
     id: "overview",
+    group: "POSTURE",
     label: "Posture Overview",
-    subtitle: "Summary of cloud security health, compliance controls, and runtime status.",
+    subtitle: "Executive health score, trajectory, service matrix, and CIS control status.",
     icon: LayoutDashboard,
   },
   {
     id: "findings",
-    label: "Findings",
-    subtitle: "Inspect CIS AWS v3.0 and NIST 800-53 violations from live scans and OPA.",
+    group: "POSTURE",
+    label: "Findings Explorer",
+    subtitle: "Filterable violations from live Moto AWS inspection and OPA Rego v1.",
     icon: ShieldAlert,
   },
   {
-    id: "drift",
-    label: "Drift Detection",
-    subtitle: "Out-of-band configuration changes compared against hardened_aws.json.",
-    icon: Activity,
-  },
-  {
     id: "iam",
+    group: "GRAPH & DRIFT",
     label: "IAM Attack Paths",
-    subtitle: "Directed privilege escalation chains analyzed via NetworkX graph traversal.",
+    subtitle: "Interactive security graph highlighting privilege escalation chains to admin.",
     icon: GitBranch,
   },
   {
+    id: "drift",
+    group: "GRAPH & DRIFT",
+    label: "Drift Detection",
+    subtitle: "Live out-of-band mutations compared against hardened_aws.json baseline.",
+    icon: Activity,
+  },
+  {
     id: "policies",
-    label: "Policy Engine",
-    subtitle: "Browse Open Policy Agent Rego v1 rules loaded for evaluation.",
+    group: "GOVERNANCE",
+    label: "Policy Engine (OPA)",
+    subtitle: "Syntax-highlighted Rego v1 policy library mapped to CIS AWS v3.0 & NIST.",
     icon: FileCode2,
   },
   {
     id: "history",
+    group: "GOVERNANCE",
     label: "Scan History",
-    subtitle: "Review and switch between persisted SQLite posture snapshots.",
+    subtitle: "Switch between persisted SQLite scans to compare historical posture.",
     icon: History,
   },
 ];
 
+const NAV_GROUPS: NavItem["group"][] = ["POSTURE", "GRAPH & DRIFT", "GOVERNANCE"];
+
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [activeView, setActiveView] = useState<ViewId>("overview");
+  const [serviceFilterSeed, setServiceFilterSeed] = useState<string>("ALL");
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [scans, setScans] = useState<ScanSummary[]>([]);
   const [activeScan, setActiveScan] = useState<ScanSummary | null>(null);
@@ -96,12 +112,20 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
+    if (darkMode) root.classList.add("dark");
+    else root.classList.remove("dark");
   }, [darkMode]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const loadScanDetails = useCallback(async (scanId: number) => {
     const [s, f, d, p, c] = await Promise.all([
@@ -143,6 +167,13 @@ export default function App() {
     void refreshAll();
   }, [refreshAll]);
 
+  const handleNavigate = (view: ViewId, svcFilter?: string) => {
+    setActiveView(view);
+    if (view === "findings") {
+      setServiceFilterSeed(svcFilter ?? "ALL");
+    }
+  };
+
   const handleResetSeed = async () => {
     setBusyAction("reset");
     setBanner(null);
@@ -164,13 +195,10 @@ export default function App() {
       await api.simulateDrift();
       setBanner({
         kind: "info",
-        text: "Injected 4 live out-of-band drifts (SSH 0.0.0.0/0, S3 public exposure, IAM PassRole/*:*, CloudTrail stop).",
+        text: "Injected 4 out-of-band drifts (SSH 0.0.0.0/0, S3 public, IAM PassRole/*:*, CloudTrail stop).",
       });
     } catch (err) {
-      setBanner({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Drift injection failed.",
-      });
+      setBanner({ kind: "error", text: err instanceof Error ? err.message : "Drift injection failed." });
     } finally {
       setBusyAction(null);
     }
@@ -186,13 +214,10 @@ export default function App() {
       await loadScanDetails(created.id);
       setBanner({
         kind: "info",
-        text: `Scan #${created.id} complete: ${created.total_findings} findings, ${created.drift_count} drifts, ${created.iam_path_count} IAM attack paths.`,
+        text: `Scan #${created.id} complete: ${created.total_findings} findings, ${created.drift_count} drifts, ${created.iam_path_count} IAM paths.`,
       });
     } catch (err) {
-      setBanner({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Scan execution failed.",
-      });
+      setBanner({ kind: "error", text: err instanceof Error ? err.message : "Scan failed." });
     } finally {
       setBusyAction(null);
     }
@@ -214,10 +239,7 @@ export default function App() {
       URL.revokeObjectURL(url);
       setBanner({ kind: "info", text: `Exported SARIF 2.1.0 report for scan #${activeScan.id}.` });
     } catch (err) {
-      setBanner({
-        kind: "error",
-        text: err instanceof Error ? err.message : "SARIF export failed.",
-      });
+      setBanner({ kind: "error", text: err instanceof Error ? err.message : "SARIF export failed." });
     } finally {
       setBusyAction(null);
     }
@@ -228,7 +250,7 @@ export default function App() {
     ? health.aws_endpoint_url.replace(/^https?:\/\//, "")
     : "127.0.0.1:5050";
 
-  const navBadgeCount = (id: ViewId): number | null => {
+  const navCount = (id: ViewId): number | null => {
     if (id === "findings") return activeScan?.total_findings ?? null;
     if (id === "drift") return activeScan?.drift_count ?? null;
     if (id === "iam") return activeScan?.iam_path_count ?? null;
@@ -237,187 +259,228 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7]">
-      {/* Recessed macOS sidebar */}
-      <aside className="w-[244px] shrink-0 border-r border-black/[0.08] dark:border-white/[0.10] bg-[#F0F0F3] dark:bg-[#161618] flex flex-col">
-        <div className="h-14 px-4 flex items-center gap-2.5 shrink-0">
-          <div className="h-7 w-7 rounded-[8px] bg-[#0071E3] dark:bg-[#0A84FF] flex items-center justify-center text-[#FFFFFF] shrink-0">
-            <ShieldCheck size={16} strokeWidth={1.75} />
+    <div className="min-h-screen flex bg-[#FAFAFA] dark:bg-[#0A0A0B] text-[#111111] dark:text-[#FAFAFA]">
+      {/* Grouped Vercel / Wiz Sidebar */}
+      <aside className="w-[240px] shrink-0 border-r border-black/[0.08] dark:border-white/[0.08] bg-[#F6F6F7] dark:bg-[#0F0F11] flex flex-col">
+        <div className="h-[52px] px-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2.5 shrink-0">
+          <div className="h-6 w-6 rounded-[6px] bg-[#111111] dark:bg-[#FAFAFA] flex items-center justify-center text-[#FFFFFF] dark:text-[#111111] shrink-0">
+            <ShieldCheck size={14} strokeWidth={2} />
           </div>
-          <div className="min-w-0">
-            <div className="text-[14px] font-semibold tracking-[-0.015em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
-              StrataCSPM
+          <span className="text-[13.5px] font-semibold tracking-[-0.02em] text-[#111111] dark:text-[#FAFAFA]">
+            StrataCSPM
+          </span>
+          <span className="ml-auto font-mono text-[9.5px] px-1.5 py-0.5 rounded-[4px] border border-black/[0.08] dark:border-white/[0.10] text-[#666666] dark:text-[#A1A1AA]">
+            v1.0
+          </span>
+        </div>
+
+        {/* Workspace context */}
+        <div className="px-3 pt-3 pb-1">
+          <div className="px-2.5 py-2 rounded-[7px] bg-[#FFFFFF] dark:bg-[#141417] border border-black/[0.07] dark:border-white/[0.08] text-[11px]">
+            <div className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[#71717A]">
+              Environment
             </div>
-            <div className="text-[10.5px] text-[#6E6E73] dark:text-[#98989D] leading-tight">
-              Cloud Security Console
+            <div className="font-mono font-medium text-[#111111] dark:text-[#FAFAFA] mt-0.5 truncate">
+              aws-local · {targetHost}
             </div>
           </div>
         </div>
 
-        <nav className="flex-1 px-2.5 py-2 space-y-0.5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.id;
-            const count = navBadgeCount(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveView(item.id)}
-                className={`w-full h-9 px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] font-medium text-left transition-colors ${
-                  isActive
-                    ? "bg-black/[0.07] dark:bg-white/[0.11] text-[#1D1D1F] dark:text-[#F5F5F7]"
-                    : "text-[#6E6E73] dark:text-[#98989D] hover:bg-black/[0.035] dark:hover:bg-white/[0.05] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-                }`}
-              >
-                <Icon
-                  size={15}
-                  strokeWidth={1.6}
-                  className={isActive ? "text-[#0071E3] dark:text-[#0A84FF]" : ""}
-                />
-                <span className="truncate flex-1">{item.label}</span>
-                {count !== null && (
-                  <span
-                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-[5px] leading-none ${
+        <nav className="flex-1 px-2.5 py-2 space-y-4 overflow-y-auto">
+          {NAV_GROUPS.map((group) => (
+            <div key={group} className="space-y-0.5">
+              <div className="px-2.5 pb-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                {group}
+              </div>
+              {NAV_ITEMS.filter((i) => i.group === group).map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                const count = navCount(item.id);
+                const isAlert =
+                  (item.id === "iam" && (count ?? 0) > 0) ||
+                  (item.id === "drift" && (count ?? 0) > 0);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavigate(item.id)}
+                    className={`w-full h-8 px-2.5 rounded-[6px] flex items-center gap-2 text-[12.5px] font-medium text-left transition-colors ${
                       isActive
-                        ? "bg-[#FFFFFF] dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-[#F5F5F7]"
-                        : "text-[#8E8E93]"
+                        ? "bg-[#FFFFFF] dark:bg-[#1C1C21] text-[#111111] dark:text-[#FAFAFA] shadow-[0_0_0_1px_rgba(0,0,0,0.08)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.10)]"
+                        : "text-[#666666] dark:text-[#A1A1AA] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#111111] dark:hover:text-[#FAFAFA]"
                     }`}
                   >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    <Icon
+                      size={14}
+                      strokeWidth={1.65}
+                      className={isActive ? "text-[#0066FF] dark:text-[#3B82F6]" : ""}
+                    />
+                    <span className="truncate flex-1">{item.label}</span>
+                    {count !== null && (
+                      <span
+                        className={`font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded-[4px] leading-none ${
+                          isAlert
+                            ? "bg-[#FEF3F2] dark:bg-[#2A1215] text-[#B42318] dark:text-[#F97066]"
+                            : isActive
+                            ? "bg-[#F4F4F5] dark:bg-[#27272A] text-[#111111] dark:text-[#FAFAFA]"
+                            : "text-[#71717A]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="p-3">
-          <div className="rounded-[10px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FFFFFF]/80 dark:bg-[#1C1C1E] p-3 text-[11.5px] space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[#6E6E73] dark:text-[#98989D]">API Status</span>
-              <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {health ? (health.status === "ok" ? "Healthy" : "Degraded") : "Offline"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#6E6E73] dark:text-[#98989D]">Region</span>
-              <span className="font-mono text-[11px] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {activeScan?.region ?? "us-east-1"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#6E6E73] dark:text-[#98989D]">Active Scan</span>
-              <span className="font-mono text-[11px] tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {activeScan ? `#${activeScan.id}` : "None"}
-              </span>
-            </div>
+        <div className="p-3 border-t border-black/[0.06] dark:border-white/[0.08] font-mono text-[10.5px] space-y-1.5 text-[#666666] dark:text-[#A1A1AA]">
+          <div className="flex items-center justify-between">
+            <span>API</span>
+            <span className={health?.status === "ok" ? "text-[#18A058] font-semibold" : "text-[#E5484D] font-semibold"}>
+              {health ? health.status.toUpperCase() : "OFFLINE"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>OPA</span>
+            <span>{health?.opa_ok ? "READY" : "DOWN"}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>ACTIVE SCAN</span>
+            <span className="tabular-nums text-[#111111] dark:text-[#FAFAFA]">
+              {activeScan ? `#${activeScan.id}` : "NONE"}
+            </span>
           </div>
         </div>
       </aside>
 
-      {/* Main workspace */}
+      {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Airy macOS toolbar */}
-        <header className="h-14 px-6 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#F5F5F7] dark:bg-[#000000] flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#1C1C1E] font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D] whitespace-nowrap">
-              AWS Local · {targetHost}
+        {/* Crisp 52px top header */}
+        <header className="h-[52px] px-6 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0F0F11] flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 text-[12.5px]">
+            <span className="text-[#666666] dark:text-[#A1A1AA] font-medium">StrataCSPM</span>
+            <ChevronRight size={13} strokeWidth={1.5} className="text-[#A1A1AA]" />
+            <span className="font-semibold text-[#111111] dark:text-[#FAFAFA] truncate">
+              {activeNav.label}
             </span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="ml-3 hidden md:inline-flex items-center gap-2 h-7 px-2.5 rounded-[6px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#141417] text-[11.5px] text-[#71717A] hover:border-black/[0.18] dark:hover:border-white/[0.20] transition-colors"
+            >
+              <Search size={12} strokeWidth={1.6} />
+              <span>Quick jump...</span>
+              <kbd className="font-mono text-[9.5px] px-1 py-0.5 rounded-[3px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#1C1C21]">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={busyAction !== null}
               onClick={() => void handleResetSeed()}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium rounded-[8px] border border-black/[0.08] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-black/[0.03] dark:hover:bg-white/[0.06] disabled:opacity-45 transition-colors"
+              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11.5px] font-medium rounded-[6px] border border-black/[0.10] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#141417] text-[#111111] dark:text-[#FAFAFA] hover:bg-[#F4F4F5] dark:hover:bg-[#1C1C21] disabled:opacity-45 transition-colors"
             >
-              <RotateCcw size={13} strokeWidth={1.6} />
+              <RotateCcw size={12} strokeWidth={1.6} />
               Reset Baseline
             </button>
             <button
               type="button"
               disabled={busyAction !== null}
               onClick={() => void handleSimulateDrift()}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium rounded-[8px] border border-[#C93400]/20 dark:border-[#FF9F0A]/30 bg-[#FFF5EB] dark:bg-[#3A2612] text-[#C93400] dark:text-[#FF9F0A] hover:border-[#C93400]/40 disabled:opacity-45 transition-colors"
+              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11.5px] font-medium rounded-[6px] border border-[#FEC84B] dark:border-[#93370D] bg-[#FFFAEB] dark:bg-[#2A1A0D] text-[#B54708] dark:text-[#FDB022] hover:opacity-90 disabled:opacity-45 transition-opacity"
             >
-              <AlertTriangle size={13} strokeWidth={1.6} />
+              <AlertTriangle size={12} strokeWidth={1.6} />
               Simulate Drift
             </button>
             <button
               type="button"
               disabled={busyAction !== null}
               onClick={() => void handleRunScan()}
-              className="h-8 px-3.5 inline-flex items-center gap-1.5 text-[12px] font-medium rounded-[8px] bg-[#0071E3] dark:bg-[#0A84FF] text-[#FFFFFF] shadow-[0_1px_2px_rgba(0,113,227,0.28)] hover:bg-[#0077ED] dark:hover:bg-[#1E8FFF] disabled:opacity-50 transition-colors"
+              className="h-7 px-3 inline-flex items-center gap-1.5 text-[11.5px] font-medium rounded-[6px] bg-[#0066FF] dark:bg-[#3B82F6] text-[#FFFFFF] hover:opacity-95 disabled:opacity-50 transition-opacity"
             >
-              <Play size={13} strokeWidth={1.75} />
+              <Play size={12} strokeWidth={1.8} />
               {busyAction === "scan" ? "Scanning..." : "Run Full Scan"}
             </button>
             <button
               type="button"
               disabled={!activeScan || busyAction !== null}
               onClick={() => void handleExportSarif()}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium rounded-[8px] border border-black/[0.08] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-black/[0.03] dark:hover:bg-white/[0.06] disabled:opacity-45 transition-colors"
+              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11.5px] font-medium rounded-[6px] border border-black/[0.10] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#141417] text-[#111111] dark:text-[#FAFAFA] hover:bg-[#F4F4F5] dark:hover:bg-[#1C1C21] disabled:opacity-45 transition-colors"
             >
-              <Download size={13} strokeWidth={1.6} />
-              Export SARIF
+              <Download size={12} strokeWidth={1.6} />
+              SARIF
             </button>
             <button
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-[8px] border border-black/[0.08] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-black/[0.03] dark:hover:bg-white/[0.06] transition-colors"
-              aria-label="Toggle Light and Dark appearance"
-              title="Toggle appearance"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] border border-black/[0.10] dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#141417] text-[#111111] dark:text-[#FAFAFA] hover:bg-[#F4F4F5] dark:hover:bg-[#1C1C21] transition-colors"
+              aria-label="Toggle theme"
             >
-              {darkMode ? <Sun size={15} strokeWidth={1.6} /> : <Moon size={15} strokeWidth={1.6} />}
+              {darkMode ? <Sun size={14} strokeWidth={1.6} /> : <Moon size={14} strokeWidth={1.6} />}
             </button>
           </div>
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-[1280px] mx-auto px-7 py-6 space-y-5">
+          <div className="max-w-[1360px] mx-auto px-6 py-5 space-y-4">
             {banner && (
               <div
-                className={`px-4 py-2.5 rounded-[10px] border text-[12.5px] flex items-center justify-between gap-3 ${
+                className={`px-4 py-2 rounded-[8px] border text-[12px] font-mono flex items-center justify-between gap-3 ${
                   banner.kind === "error"
-                    ? "border-[#D70015]/20 dark:border-[#FF453A]/30 bg-[#FFF0F0] dark:bg-[#3A1618] text-[#D70015] dark:text-[#FF453A]"
-                    : "border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#1C1C1E] text-[#1D1D1F] dark:text-[#F5F5F7]"
+                    ? "border-[#FDA29B] dark:border-[#912018] bg-[#FEF3F2] dark:bg-[#2A1215] text-[#B42318] dark:text-[#F97066]"
+                    : "border-black/[0.08] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#141417] text-[#111111] dark:text-[#FAFAFA]"
                 }`}
               >
                 <span>{banner.text}</span>
                 <button
                   type="button"
                   onClick={() => setBanner(null)}
-                  className="text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-                  aria-label="Dismiss notification"
+                  className="text-[#71717A] hover:text-[#111111] dark:hover:text-[#FAFAFA]"
+                  aria-label="Dismiss banner"
                 >
-                  <X size={14} strokeWidth={1.5} />
+                  <X size={13} strokeWidth={1.6} />
                 </button>
               </div>
             )}
 
-            {/* In-canvas Apple page heading */}
-            <div>
-              <h1 className="text-[24px] font-semibold tracking-[-0.022em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight">
-                {activeNav.label}
-              </h1>
-              <p className="text-[13px] text-[#6E6E73] dark:text-[#98989D] mt-1">
-                {activeNav.subtitle}
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[#111111] dark:text-[#FAFAFA] leading-tight">
+                  {activeNav.label}
+                </h1>
+                <p className="text-[12.5px] text-[#666666] dark:text-[#A1A1AA] mt-0.5">
+                  {activeNav.subtitle}
+                </p>
+              </div>
+              {activeScan && (
+                <div className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                  SCAN #{activeScan.id} · {new Date(activeScan.created_at).toISOString().replace("T", " ").slice(0, 19)} UTC
+                </div>
+              )}
             </div>
 
             {activeView === "overview" && (
               <PostureOverview
                 health={health}
                 scan={activeScan}
+                scans={scans}
+                findings={findings}
+                drifts={drifts}
                 compliance={compliance}
-                onNavigate={setActiveView}
+                onNavigate={handleNavigate}
+                onSelectScan={(id) => void loadScanDetails(id)}
               />
             )}
             {activeView === "findings" && (
               <FindingsTable
                 findings={findings}
+                initialServiceFilter={serviceFilterSeed}
                 onSelect={(f) => setDrawerItem({ kind: "finding", data: f })}
               />
             )}
@@ -441,6 +504,21 @@ export default function App() {
       </div>
 
       <InspectionDrawer item={drawerItem} onClose={() => setDrawerItem(null)} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        findings={findings}
+        drifts={drifts}
+        policies={policies}
+        onNavigate={(v) => handleNavigate(v)}
+        onSelectFinding={(f) => setDrawerItem({ kind: "finding", data: f })}
+        onSelectDrift={(d) => setDrawerItem({ kind: "drift", data: d })}
+        onResetSeed={() => void handleResetSeed()}
+        onSimulateDrift={() => void handleSimulateDrift()}
+        onRunScan={() => void handleRunScan()}
+        onExportSarif={() => void handleExportSarif()}
+      />
     </div>
   );
 }
