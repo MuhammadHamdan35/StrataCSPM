@@ -1,189 +1,232 @@
 import { useState } from "react";
-import type { ScanSummary } from "../types";
+import type { FindingRecord, ScanSummary, Severity } from "../types";
+import { SEVERITY_COLORS } from "./SeverityBadge";
 
-export function PostureGauge({
-  score,
-  hasData,
-  darkSurface = false,
-}: {
-  score: number;
-  hasData: boolean;
-  darkSurface?: boolean;
-}) {
-  const clamped = Math.max(0, Math.min(100, hasData ? score : 0));
-  const size = 148;
-  const stroke = 11;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (clamped / 100) * circumference;
-
-  const color = !hasData
-    ? "#64748B"
-    : clamped >= 90
-    ? "#14B8A6"
-    : clamped >= 60
-    ? "#FBBF24"
-    : "#F87171";
-
-  const statusText = !hasData
-    ? "NO SCAN"
-    : clamped >= 90
-    ? "HARDENED"
-    : clamped >= 60
-    ? "DEGRADED"
-    : "CRITICAL";
-
-  return (
-    <div className="relative inline-flex items-center justify-center shrink-0">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={darkSurface ? "#263042" : "#D6D0C4"}
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="butt"
-          style={{ transition: "stroke-dashoffset 450ms ease, stroke 250ms ease" }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span
-          className={`font-sans text-[30px] font-semibold tracking-[-0.03em] leading-none tabular-nums ${
-            darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"
-          }`}
-        >
-          {hasData ? `${clamped.toFixed(0)}%` : "--"}
-        </span>
-        <span
-          className="font-mono text-[9.5px] font-semibold tracking-[0.09em] mt-1.5"
-          style={{ color }}
-        >
-          {statusText}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-export function SeverityStackedBar({
+export function SeverityDonutChart({
   critical,
   high,
   medium,
   low,
-  darkSurface = false,
+  activeSeverity,
+  onToggleSeverity,
 }: {
   critical: number;
   high: number;
   medium: number;
   low: number;
-  darkSurface?: boolean;
+  activeSeverity: Severity | "ALL";
+  onToggleSeverity: (sev: Severity | "ALL") => void;
 }) {
-  const total = critical + high + medium + low;
-  const segments = [
-    { key: "CRITICAL", label: "Critical", count: critical, color: darkSurface ? "#F87171" : "#DC2626" },
-    { key: "HIGH", label: "High", count: high, color: darkSurface ? "#FB923C" : "#EA580C" },
-    { key: "MEDIUM", label: "Medium", count: medium, color: darkSurface ? "#FBBF24" : "#D97706" },
-    { key: "LOW", label: "Low", count: low, color: "#64748B" },
+  const slices: Array<{ key: Severity; label: string; count: number; color: string }> = [
+    { key: "CRITICAL", label: "Critical", count: critical, color: SEVERITY_COLORS.CRITICAL.hex },
+    { key: "HIGH", label: "High", count: high, color: SEVERITY_COLORS.HIGH.hex },
+    { key: "MEDIUM", label: "Medium", count: medium, color: SEVERITY_COLORS.MEDIUM.hex },
+    { key: "LOW", label: "Low", count: low, color: SEVERITY_COLORS.LOW.hex },
   ];
+  const total = critical + high + medium + low;
+  const size = 136;
+  const stroke = 20;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  let cumulative = 0;
 
   return (
-    <div className="space-y-2.5">
-      <div
-        className={`h-2 w-full rounded-[2px] overflow-hidden flex ${
-          darkSurface ? "bg-[#263042]" : "bg-[#DDD7CB] dark:bg-[#22304A]"
-        }`}
-      >
-        {total > 0 &&
-          segments.map((seg) => {
-            if (seg.count === 0) return null;
-            const pct = (seg.count / total) * 100;
-            return (
-              <div
-                key={seg.key}
-                style={{ width: `${pct}%`, backgroundColor: seg.color }}
-                className="h-full transition-all duration-300"
-                title={`${seg.label}: ${seg.count}`}
-              />
-            );
-          })}
+    <div className="flex items-center gap-5">
+      <div className="relative shrink-0">
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={total === 0 ? "#1E8E3E" : "#E9ECEF"}
+            strokeWidth={stroke}
+          />
+          {total > 0 &&
+            slices.map((s) => {
+              if (s.count === 0) return null;
+              const frac = s.count / total;
+              const segLen = frac * circumference;
+              const dashOffset = -cumulative * circumference;
+              cumulative += frac;
+              const dimmed = activeSeverity !== "ALL" && activeSeverity !== s.key;
+              return (
+                <circle
+                  key={s.key}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={activeSeverity === s.key ? stroke + 3 : stroke}
+                  strokeDasharray={`${segLen} ${circumference}`}
+                  strokeDashoffset={dashOffset}
+                  opacity={dimmed ? 0.25 : 1}
+                  className="cursor-pointer transition-opacity duration-150"
+                  onClick={() => onToggleSeverity(activeSeverity === s.key ? "ALL" : s.key)}
+                />
+              );
+            })}
+        </svg>
+        <button
+          type="button"
+          onClick={() => onToggleSeverity("ALL")}
+          className="absolute inset-0 flex flex-col items-center justify-center text-center"
+          title="Click to clear severity filter"
+        >
+          <span className="font-mono text-[22px] font-semibold leading-none text-[#16191F] dark:text-[#EEF2F6] tabular-nums">
+            {total}
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#545B64] dark:text-[#9AA5B4] mt-1">
+            {total === 0 ? "CLEAN" : activeSeverity === "ALL" ? "TOTAL" : activeSeverity}
+          </span>
+        </button>
       </div>
-      <div className="grid grid-cols-4 gap-3">
-        {segments.map((seg) => (
-          <div key={seg.key} className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="w-2 h-2 rounded-[1px] shrink-0"
-                style={{ backgroundColor: seg.color }}
-              />
-              <span
-                className={`font-mono text-[10px] uppercase tracking-[0.04em] truncate ${
-                  darkSurface ? "text-[#94A3B8]" : "text-[#57534E] dark:text-[#94A3B8]"
-                }`}
-              >
-                {seg.label}
-              </span>
-            </div>
-            <div
-              className={`font-mono text-[16px] font-semibold tabular-nums mt-0.5 pl-3.5 ${
-                darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"
+
+      <div className="flex-1 space-y-1.5 min-w-0">
+        {slices.map((s) => {
+          const isActive = activeSeverity === s.key;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => onToggleSeverity(isActive ? "ALL" : s.key)}
+              className={`w-full px-2 py-1 rounded-[2px] flex items-center justify-between text-[11.5px] border transition-colors ${
+                isActive
+                  ? "border-[#0972D3] bg-[#EFF6FF] dark:bg-[#12243A]"
+                  : "border-transparent hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
               }`}
             >
-              {seg.count}
-            </div>
-          </div>
-        ))}
+              <span className="flex items-center gap-2 text-[#16191F] dark:text-[#EEF2F6]">
+                <span
+                  className="w-2.5 h-2.5 rounded-[1px] shrink-0"
+                  style={{ backgroundColor: s.color }}
+                />
+                {s.label}
+              </span>
+              <span className="font-mono font-semibold tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
+                {s.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-export function PostureTrendChart({
+export function ServiceRiskBarChart({
+  findings,
+  activeService,
+  onToggleService,
+}: {
+  findings: FindingRecord[];
+  activeService: string;
+  onToggleService: (svc: string) => void;
+}) {
+  const services = ["s3", "iam", "ec2", "kms", "cloudtrail"];
+  const rows = services.map((svc) => {
+    const items = findings.filter((f) => f.service.toLowerCase() === svc);
+    return {
+      key: svc,
+      label: svc.toUpperCase(),
+      critical: items.filter((f) => f.severity === "CRITICAL").length,
+      high: items.filter((f) => f.severity === "HIGH").length,
+      medium: items.filter((f) => f.severity === "MEDIUM").length,
+      low: items.filter((f) => f.severity === "LOW").length,
+      total: items.length,
+    };
+  });
+  const maxTotal = Math.max(1, ...rows.map((r) => r.total));
+
+  return (
+    <div className="space-y-2">
+      {rows.map((r) => {
+        const isActive = activeService === r.key;
+        const dimmed = activeService !== "ALL" && !isActive;
+        return (
+          <button
+            key={r.key}
+            type="button"
+            onClick={() => onToggleService(isActive ? "ALL" : r.key)}
+            className={`w-full flex items-center gap-2.5 px-1.5 py-1 rounded-[2px] border text-left transition-colors ${
+              isActive
+                ? "border-[#0972D3] bg-[#EFF6FF] dark:bg-[#12243A]"
+                : "border-transparent hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
+            } ${dimmed ? "opacity-45" : ""}`}
+          >
+            <span className="font-mono text-[10.5px] font-semibold w-20 text-[#16191F] dark:text-[#EEF2F6] shrink-0">
+              {r.label}
+            </span>
+            <div className="flex-1 h-3.5 bg-[#E9ECEF] dark:bg-[#263142] rounded-[2px] overflow-hidden flex">
+              {r.critical > 0 && (
+                <div
+                  style={{ width: `${(r.critical / maxTotal) * 100}%`, backgroundColor: "#91243E" }}
+                  className="h-full"
+                />
+              )}
+              {r.high > 0 && (
+                <div
+                  style={{ width: `${(r.high / maxTotal) * 100}%`, backgroundColor: "#DD6B20" }}
+                  className="h-full"
+                />
+              )}
+              {r.medium > 0 && (
+                <div
+                  style={{ width: `${(r.medium / maxTotal) * 100}%`, backgroundColor: "#D4A017" }}
+                  className="h-full"
+                />
+              )}
+              {r.low > 0 && (
+                <div
+                  style={{ width: `${(r.low / maxTotal) * 100}%`, backgroundColor: "#0972D3" }}
+                  className="h-full"
+                />
+              )}
+              {r.total === 0 && (
+                <div className="h-full w-1.5 bg-[#1E8E3E]" title="Clean" />
+              )}
+            </div>
+            <span className="font-mono text-[11px] font-semibold w-6 text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
+              {r.total}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ScanTimelineChart({
   scans,
   activeScanId,
   onSelectScan,
-  darkSurface = false,
 }: {
   scans: ScanSummary[];
   activeScanId: number | null;
   onSelectScan: (scanId: number) => void;
-  darkSurface?: boolean;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const chronological = [...scans].reverse().slice(-12);
+  const chronological = [...scans].reverse().slice(-10);
 
   if (chronological.length === 0) {
     return (
-      <div
-        className={`h-[156px] flex items-center justify-center rounded-[6px] border border-dashed text-[12px] font-mono ${
-          darkSurface
-            ? "border-[#263042] text-[#94A3B8]"
-            : "border-[#C8C2B6] dark:border-[#22304A] text-[#57534E] dark:text-[#94A3B8]"
-        }`}
-      >
-        Execute a scan to plot posture score trajectory.
+      <div className="h-[136px] flex items-center justify-center border border-dashed border-[#CFD6DE] dark:border-[#2B3647] font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4]">
+        No historical scan runs yet.
       </div>
     );
   }
 
-  const width = 540;
-  const height = 152;
-  const padL = 38;
-  const padR = 14;
-  const padT = 14;
-  const padB = 24;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
+  const w = 360;
+  const h = 136;
+  const padL = 32;
+  const padR = 12;
+  const padT = 12;
+  const padB = 22;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const maxFindings = Math.max(4, ...chronological.map((s) => s.total_findings));
 
   const points = chronological.map((s, idx) => {
     const x =
@@ -191,148 +234,109 @@ export function PostureTrendChart({
         ? padL + plotW / 2
         : padL + (idx / (chronological.length - 1)) * plotW;
     const y = padT + (1 - Math.max(0, Math.min(100, s.posture_score)) / 100) * plotH;
-    return { x, y, scan: s };
+    const barH = (s.total_findings / maxFindings) * plotH;
+    return { x, y, barH, scan: s };
   });
 
   const linePath = points
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
     .join(" ");
-
-  const areaPath =
-    points.length > 1
-      ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-      : "";
-
   const hovered = hoveredIdx !== null ? points[hoveredIdx] : null;
-  const displayScan = hovered?.scan ?? chronological[chronological.length - 1];
+  const info = hovered?.scan ?? chronological[chronological.length - 1];
 
   return (
-    <div className="space-y-1.5">
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono ${
-          darkSurface ? "text-[#94A3B8]" : "text-[#57534E] dark:text-[#94A3B8]"
-        }`}
-      >
+    <div className="space-y-1">
+      <div className="flex items-center justify-between font-mono text-[10px] text-[#545B64] dark:text-[#9AA5B4] tabular-nums">
         <span>
-          {hovered ? "POINT" : "LATEST"}:{" "}
-          <strong className={darkSurface ? "text-[#14B8A6]" : "text-[#0F766E] dark:text-[#14B8A6]"}>
-            #{displayScan.id}
-          </strong>
+          SCAN <strong className="text-[#0972D3] dark:text-[#539BF5]">#{info.id}</strong>
         </span>
-        <div className="flex items-center gap-3 tabular-nums">
-          <span>
-            SCORE{" "}
-            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
-              {displayScan.posture_score.toFixed(1)}%
-            </strong>
-          </span>
-          <span>
-            DRIFT{" "}
-            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
-              {displayScan.drift_count}
-            </strong>
-          </span>
-          <span>
-            FIND{" "}
-            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
-              {displayScan.total_findings}
-            </strong>
-          </span>
-        </div>
+        <span>
+          SCORE <strong className="text-[#16191F] dark:text-[#EEF2F6]">{info.posture_score.toFixed(0)}%</strong> · FIND{" "}
+          <strong className="text-[#16191F] dark:text-[#EEF2F6]">{info.total_findings}</strong>
+        </span>
       </div>
-
       <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[146px] block overflow-visible"
+        viewBox={`0 0 ${w} ${h}`}
+        className="w-full h-[120px] block overflow-visible"
         onMouseLeave={() => setHoveredIdx(null)}
       >
-        {[0, 50, 100].map((val) => {
-          const y = padT + (1 - val / 100) * plotH;
+        {[0, 50, 100].map((v) => {
+          const y = padT + (1 - v / 100) * plotH;
           return (
-            <g key={val}>
+            <g key={v}>
               <line
                 x1={padL}
                 y1={y}
-                x2={width - padR}
+                x2={w - padR}
                 y2={y}
-                stroke={darkSurface ? "#263042" : "#D6D0C4"}
-                strokeDasharray={val === 0 ? "none" : "3 3"}
+                stroke="currentColor"
+                strokeDasharray={v === 0 ? "none" : "2 2"}
+                className="text-[#CFD6DE] dark:text-[#2B3647]"
               />
               <text
-                x={padL - 8}
-                y={y + 3.5}
+                x={padL - 5}
+                y={y + 3}
                 textAnchor="end"
-                className={`${darkSurface ? "fill-[#64748B]" : "fill-[#57534E]"} font-mono text-[9.5px]`}
+                className="fill-[#545B64] dark:fill-[#9AA5B4] font-mono text-[9px]"
               >
-                {val}%
+                {v}
               </text>
             </g>
           );
         })}
 
-        {areaPath && <path d={areaPath} fill="#14B8A6" fillOpacity="0.14" />}
+        {points.map((p) => (
+          <rect
+            key={`bar-${p.scan.id}`}
+            x={p.x - 6}
+            y={padT + plotH - p.barH}
+            width={12}
+            height={p.barH}
+            fill={p.scan.id === activeScanId ? "#91243E" : "#CBD5E1"}
+            fillOpacity={p.scan.id === activeScanId ? "0.45" : "0.4"}
+          />
+        ))}
 
         {points.length > 1 && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#14B8A6"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
+          <path d={linePath} fill="none" stroke="#0972D3" strokeWidth="1.75" />
         )}
 
-        {points.map((pt, idx) => {
-          const isActive = pt.scan.id === activeScanId;
-          const isHovered = idx === hoveredIdx;
-          const ptColor =
-            pt.scan.posture_score >= 90
-              ? "#14B8A6"
-              : pt.scan.posture_score >= 60
-              ? "#FBBF24"
-              : "#F87171";
+        {points.map((p, idx) => {
+          const isActive = p.scan.id === activeScanId;
           return (
             <g
-              key={pt.scan.id}
+              key={p.scan.id}
               className="cursor-pointer"
               onMouseEnter={() => setHoveredIdx(idx)}
-              onClick={() => onSelectScan(pt.scan.id)}
+              onClick={() => onSelectScan(p.scan.id)}
             >
-              <rect x={pt.x - 14} y={padT} width={28} height={plotH} fill="transparent" />
-              {(isActive || isHovered) && (
-                <line
-                  x1={pt.x}
-                  y1={padT}
-                  x2={pt.x}
-                  y2={padT + plotH}
-                  stroke={ptColor}
-                  strokeOpacity="0.45"
-                  strokeDasharray="2 2"
-                />
-              )}
+              <rect x={p.x - 12} y={padT} width={24} height={plotH} fill="transparent" />
               <rect
-                x={pt.x - (isHovered || isActive ? 5 : 3.5)}
-                y={pt.y - (isHovered || isActive ? 5 : 3.5)}
-                width={isHovered || isActive ? 10 : 7}
-                height={isHovered || isActive ? 10 : 7}
-                rx={1}
-                fill={ptColor}
-                stroke={darkSurface ? "#131822" : "#F7F5F0"}
-                strokeWidth="1.5"
+                x={p.x - (isActive ? 4 : 3)}
+                y={p.y - (isActive ? 4 : 3)}
+                width={isActive ? 8 : 6}
+                height={isActive ? 8 : 6}
+                fill={
+                  p.scan.posture_score >= 90
+                    ? "#1E8E3E"
+                    : p.scan.posture_score >= 60
+                    ? "#D4A017"
+                    : "#91243E"
+                }
+                stroke="#FFFFFF"
+                strokeWidth="1.25"
               />
               <text
-                x={pt.x}
-                y={height - 6}
+                x={p.x}
+                y={h - 6}
                 textAnchor="middle"
-                className={`font-mono text-[9.5px] ${
+                className={`font-mono text-[9px] ${
                   isActive
-                    ? "fill-[#14B8A6] font-semibold"
-                    : darkSurface
-                    ? "fill-[#64748B]"
-                    : "fill-[#57534E]"
+                    ? "fill-[#0972D3] dark:fill-[#539BF5] font-semibold"
+                    : "fill-[#545B64] dark:fill-[#9AA5B4]"
                 }`}
               >
-                #{pt.scan.id}
+                #{p.scan.id}
               </text>
             </g>
           );
@@ -345,31 +349,25 @@ export function PostureTrendChart({
 export function CodeDiffView({ content }: { content: string }) {
   const lines = content.split("\n");
   return (
-    <div className="obsidian-well overflow-x-auto font-mono text-[11.5px] leading-[1.6] py-1">
+    <div className="rounded-[2px] border border-[#2B3647] bg-[#0F141A] overflow-x-auto font-mono text-[11px] leading-[1.55] py-1">
       {lines.map((line, idx) => {
         const isAdd = line.startsWith("+") && !line.startsWith("+++");
         const isDel = line.startsWith("-") && !line.startsWith("---");
         const isHunk = line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++");
-        const rowBg = isAdd
-          ? "bg-[#0D2E22]"
-          : isDel
-          ? "bg-[#31151B]"
-          : isHunk
-          ? "bg-[#1A2233]"
-          : "";
-        const textColor = isAdd
-          ? "text-[#34D399]"
+        const rowBg = isAdd ? "bg-[#0D2A1A]" : isDel ? "bg-[#31131C]" : isHunk ? "bg-[#1A2433]" : "";
+        const color = isAdd
+          ? "text-[#4ADE80]"
           : isDel
           ? "text-[#F87171]"
           : isHunk
-          ? "text-[#14B8A6]"
-          : "text-[#E2E8F0]";
+          ? "text-[#539BF5]"
+          : "text-[#CBD5E1]";
         return (
           <div key={idx} className={`flex min-w-max ${rowBg}`}>
-            <span className="w-9 shrink-0 select-none text-right pr-2.5 text-[#475569] border-r border-[#263042] tabular-nums">
+            <span className="w-8 shrink-0 select-none text-right pr-2 text-[#4B5563] border-r border-[#243040] tabular-nums">
               {idx + 1}
             </span>
-            <span className={`px-3 whitespace-pre ${textColor}`}>{line || " "}</span>
+            <span className={`px-2.5 whitespace-pre ${color}`}>{line || " "}</span>
           </div>
         );
       })}
@@ -394,30 +392,28 @@ const REGO_KEYWORDS = new Set([
 ]);
 
 function highlightRegoLine(line: string) {
-  const trimmed = line.trimStart();
-  if (trimmed.startsWith("#")) {
-    return <span className="text-[#64748B] italic">{line}</span>;
+  if (line.trimStart().startsWith("#")) {
+    return <span className="text-[#6E7681] italic">{line}</span>;
   }
-
   const tokens = line.split(/("[^"]*"|\b[a-zA-Z_][a-zA-Z0-9_]*\b)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith('"') && tok.endsWith('"')) {
       return (
-        <span key={i} className="text-[#34D399]">
+        <span key={i} className="text-[#7EE787]">
           {tok}
         </span>
       );
     }
     if (REGO_KEYWORDS.has(tok)) {
       return (
-        <span key={i} className="text-[#14B8A6] font-medium">
+        <span key={i} className="text-[#539BF5] font-medium">
           {tok}
         </span>
       );
     }
     if (tok === "rego" || tok === "v1" || tok === "input" || tok === "object" || tok === "sprintf") {
       return (
-        <span key={i} className="text-[#FBBF24]">
+        <span key={i} className="text-[#F2CC60]">
           {tok}
         </span>
       );
@@ -429,15 +425,13 @@ function highlightRegoLine(line: string) {
 export function RegoCodeView({ source }: { source: string }) {
   const lines = source.split("\n");
   return (
-    <div className="bg-[#131822] dark:bg-[#080C15] overflow-x-auto font-mono text-[12px] leading-[1.65] py-3 text-[#E2E8F0]">
+    <div className="bg-[#0F141A] overflow-x-auto font-mono text-[11.5px] leading-[1.6] py-2.5 text-[#E6EDF3]">
       {lines.map((line, idx) => (
         <div key={idx} className="flex min-w-max hover:bg-white/[0.04]">
-          <span className="w-11 shrink-0 select-none text-right pr-3 text-[#475569] tabular-nums">
+          <span className="w-10 shrink-0 select-none text-right pr-3 text-[#4B5563] tabular-nums">
             {idx + 1}
           </span>
-          <span className="pr-5 whitespace-pre">
-            {line ? highlightRegoLine(line) : " "}
-          </span>
+          <span className="pr-4 whitespace-pre">{line ? highlightRegoLine(line) : " "}</span>
         </div>
       ))}
     </div>

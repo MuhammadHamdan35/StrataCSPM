@@ -1,96 +1,111 @@
+import { Download } from "lucide-react";
 import type { ScanSummary } from "../types";
+import { NessusSeverityBar } from "./SeverityBadge";
 
 interface ScanHistoryViewProps {
   scans: ScanSummary[];
   activeScanId: number | null;
   onSelectScan: (scanId: number) => void;
+  onExportSarif: (scanId: number) => void;
 }
 
-export function ScanHistoryView({ scans, activeScanId, onSelectScan }: ScanHistoryViewProps) {
+export function ScanHistoryView({
+  scans,
+  activeScanId,
+  onSelectScan,
+  onExportSarif,
+}: ScanHistoryViewProps) {
   return (
-    <div className="stone-card overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-[#D6D0C4] dark:border-[#22304A] bg-[#E8E4DC]/60 dark:bg-[#0F1624] flex items-center justify-between">
-        <div>
-          <h3 className="text-[13.5px] font-semibold text-[#1A1D24] dark:text-[#F1F5F9]">
-            Persisted Scan Snapshots
-          </h3>
-          <p className="text-[12px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
-            Click any run to load its findings, drifts, and attack-path graph.
-          </p>
-        </div>
-        <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] tabular-nums">
-          {scans.length} {scans.length === 1 ? "scan" : "scans"}
+    <div className="panel-box overflow-hidden">
+      <div className="panel-header px-3.5 py-2.5 flex items-center justify-between">
+        <span className="text-[12px] font-semibold text-[#16191F] dark:text-[#EEF2F6]">
+          All Scan Runs (SQLite Archive)
+        </span>
+        <span className="font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4] tabular-nums">
+          {scans.length} runs
         </span>
       </div>
+
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[#D6D0C4] dark:border-[#22304A] bg-[#EDEAE4]/70 dark:bg-[#0D1320] text-[10px] font-mono uppercase tracking-[0.06em] text-[#57534E] dark:text-[#94A3B8]">
-              <th className="px-5 py-2.5 font-semibold">ID</th>
-              <th className="px-5 py-2.5 font-semibold">Timestamp (UTC)</th>
-              <th className="px-5 py-2.5 font-semibold">Target Endpoint</th>
-              <th className="px-5 py-2.5 font-semibold text-right">Posture Score</th>
-              <th className="px-5 py-2.5 font-semibold text-right">Findings</th>
-              <th className="px-5 py-2.5 font-semibold text-right">Drifts</th>
-              <th className="px-5 py-2.5 font-semibold text-right">IAM Paths</th>
+            <tr className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922] text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
+              <th className="px-3 py-2 font-semibold">Scan</th>
+              <th className="px-3 py-2 font-semibold">Timestamp (UTC)</th>
+              <th className="px-3 py-2 font-semibold">Target</th>
+              <th className="px-3 py-2 font-semibold w-[220px]">Severity Bar</th>
+              <th className="px-3 py-2 font-semibold text-right">Score</th>
+              <th className="px-3 py-2 font-semibold text-right">Drifts</th>
+              <th className="px-3 py-2 font-semibold text-right">IAM Paths</th>
+              <th className="px-3 py-2 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DDD7CB] dark:divide-[#1E2B42]">
+          <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040] text-[12px]">
             {scans.length > 0 ? (
               scans.map((s) => {
-                const isSelected = s.id === activeScanId;
-                const scoreColor =
-                  s.posture_score >= 90
-                    ? "text-[#15803D] dark:text-[#34D399]"
-                    : s.posture_score >= 60
-                    ? "text-[#B45309] dark:text-[#FBBF24]"
-                    : "text-[#B91C1C] dark:text-[#F87171]";
+                const isSel = s.id === activeScanId;
                 return (
                   <tr
                     key={s.id}
                     onClick={() => onSelectScan(s.id)}
-                    className={`cursor-pointer transition-colors text-[12px] ${
-                      isSelected
-                        ? "bg-[#0F766E]/[0.10] dark:bg-[#14B8A6]/[0.12] border-l-[3px] border-l-[#0F766E] dark:border-l-[#14B8A6]"
-                        : "hover:bg-[#EDEAE4]/70 dark:hover:bg-[#172135] border-l-[3px] border-l-transparent"
+                    className={`h-10 cursor-pointer transition-colors ${
+                      isSel
+                        ? "bg-[#EFF6FF] dark:bg-[#12243A]"
+                        : "hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
                     }`}
                   >
-                    <td className="px-5 py-2.5 font-mono font-semibold tabular-nums text-[#1A1D24] dark:text-[#F1F5F9]">
+                    <td className="px-3 py-1.5 font-mono font-semibold tabular-nums text-[#0972D3] dark:text-[#539BF5]">
                       #{s.id}
-                      {isSelected && (
-                        <span className="ml-2 font-mono text-[9.5px] font-semibold px-1.5 py-0.5 rounded-[4px] bg-[#0F766E] dark:bg-[#14B8A6] text-[#FFFFFF] dark:text-[#060911]">
+                      {isSel && (
+                        <span className="ml-1.5 text-[9px] px-1 py-0.5 rounded-[2px] bg-[#0972D3] text-[#FFFFFF]">
                           ACTIVE
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-2.5 font-mono text-[11.5px] tabular-nums text-[#57534E] dark:text-[#94A3B8]">
+                    <td className="px-3 py-1.5 font-mono text-[11px] tabular-nums text-[#545B64] dark:text-[#9AA5B4]">
                       {new Date(s.created_at).toISOString().replace("T", " ").slice(0, 19)}
                     </td>
-                    <td className="px-5 py-2.5 font-mono text-[11.5px] text-[#57534E] dark:text-[#94A3B8]">
+                    <td className="px-3 py-1.5 font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4]">
                       {s.target_endpoint}
                     </td>
-                    <td className={`px-5 py-2.5 text-right font-mono font-semibold tabular-nums ${scoreColor}`}>
+                    <td className="px-3 py-1.5">
+                      <NessusSeverityBar
+                        critical={s.critical_count}
+                        high={s.high_count}
+                        medium={s.medium_count}
+                        low={s.low_count}
+                        compact
+                      />
+                    </td>
+                    <td className="px-3 py-1.5 font-mono font-semibold text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
                       {s.posture_score.toFixed(1)}%
                     </td>
-                    <td className="px-5 py-2.5 text-right font-mono tabular-nums text-[#1A1D24] dark:text-[#F1F5F9]">
-                      {s.total_findings}
-                    </td>
-                    <td className="px-5 py-2.5 text-right font-mono tabular-nums text-[#1A1D24] dark:text-[#F1F5F9]">
+                    <td className="px-3 py-1.5 font-mono text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
                       {s.drift_count}
                     </td>
-                    <td className="px-5 py-2.5 text-right font-mono tabular-nums text-[#1A1D24] dark:text-[#F1F5F9]">
+                    <td className="px-3 py-1.5 font-mono text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
                       {s.iam_path_count}
+                    </td>
+                    <td className="px-3 py-1.5 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onExportSarif(s.id);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[10px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] rounded-[2px] hover:border-[#0972D3]"
+                      >
+                        <Download size={10} />
+                        SARIF
+                      </button>
                     </td>
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td
-                  colSpan={7}
-                  className="px-5 py-12 text-center text-[12.5px] text-[#57534E] dark:text-[#94A3B8]"
-                >
-                  No scan runs persisted yet. Click Run Scan in the top command bar.
+                <td colSpan={8} className="px-4 py-10 text-center text-[12px] text-[#545B64]">
+                  No scans recorded yet.
                 </td>
               </tr>
             )}

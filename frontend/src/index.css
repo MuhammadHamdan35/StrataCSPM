@@ -9,6 +9,7 @@
     height: 100%;
     margin: 0;
     padding: 0;
+    overflow: hidden;
   }
 
   body {
@@ -23,49 +24,25 @@
 }
 
 @layer components {
-  .stone-card {
-    background-color: #f7f5f0;
-    border: 1px solid #d6d0c4;
-    border-radius: 8px;
+  .panel-box {
+    background-color: #ffffff;
+    border: 1px solid #cfd6de;
+    border-radius: 4px;
   }
 
-  .dark .stone-card {
-    background-color: #121a2a;
-    border: 1px solid #22304a;
+  .dark .panel-box {
+    background-color: #171e28;
+    border: 1px solid #2b3647;
   }
 
-  .stone-card-interactive {
-    background-color: #f7f5f0;
-    border: 1px solid #d6d0c4;
-    border-radius: 8px;
-    transition: border-color 140ms ease, background-color 140ms ease;
+  .panel-header {
+    background-color: #f4f6f8;
+    border-bottom: 1px solid #cfd6de;
   }
 
-  .stone-card-interactive:hover {
-    background-color: #faf8f4;
-    border-color: #0f766e;
-  }
-
-  .dark .stone-card-interactive {
-    background-color: #121a2a;
-    border: 1px solid #22304a;
-  }
-
-  .dark .stone-card-interactive:hover {
-    background-color: #172135;
-    border-color: #14b8a6;
-  }
-
-  .obsidian-well {
-    background-color: #131822;
-    border: 1px solid #263042;
-    border-radius: 8px;
-    color: #f1f5f9;
-  }
-
-  .dark .obsidian-well {
-    background-color: #080c15;
-    border: 1px solid #22304a;
+  .dark .panel-header {
+    background-color: #1d2633;
+    border-bottom: 1px solid #2b3647;
   }
 }
 
@@ -74,8 +51,8 @@
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -83,18 +60,17 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(26, 29, 36, 0.22);
-  border-radius: 3px;
+  background: #b6c0cc;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(26, 29, 36, 0.36);
+  background: #8c98a7;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.24);
+  background: #334155;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: #475569;
 }
