@@ -1,0 +1,207 @@
+{
+  "account_id": "123456789012",
+  "region": "us-east-1",
+  "s3_buckets": [
+    {
+      "name": "stratacspm-prod-data-bucket",
+      "encryption": "AES256",
+      "versioning": "Enabled",
+      "public_access_block": {
+        "block_public_acls": true,
+        "ignore_public_acls": true,
+        "block_public_policy": true,
+        "restrict_public_buckets": true
+      },
+      "public_acl": false,
+      "public_policy": false
+    },
+    {
+      "name": "stratacspm-audit-logs-bucket",
+      "encryption": "AES256",
+      "versioning": "Enabled",
+      "public_access_block": {
+        "block_public_acls": true,
+        "ignore_public_acls": true,
+        "block_public_policy": true,
+        "restrict_public_buckets": true
+      },
+      "public_acl": false,
+      "public_policy": false
+    }
+  ],
+  "iam_users": [
+    {
+      "name": "stratacspm-dev-user",
+      "inline_policies": [
+        {
+          "name": "assume-dev-role",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sts:AssumeRole"
+                ],
+                "Resource": [
+                  "arn:aws:iam::123456789012:role/stratacspm-dev-role"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "iam_roles": [
+    {
+      "name": "stratacspm-dev-role",
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::123456789012:user/stratacspm-dev-user"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "inline_policies": [
+        {
+          "name": "prod-data-readonly",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject",
+                  "s3:ListBucket"
+                ],
+                "Resource": [
+                  "arn:aws:s3:::stratacspm-prod-data-bucket",
+                  "arn:aws:s3:::stratacspm-prod-data-bucket/*"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "stratacspm-ci-role",
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::123456789012:role/stratacspm-dev-role"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "inline_policies": [
+        {
+          "name": "ci-artifact-read",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject"
+                ],
+                "Resource": [
+                  "arn:aws:s3:::stratacspm-prod-data-bucket/releases/*"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "stratacspm-admin-role",
+      "assume_role_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "AWS": "arn:aws:iam::123456789012:root"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "inline_policies": [
+        {
+          "name": "breakglass-admin",
+          "document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "*"
+                ],
+                "Resource": [
+                  "*"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "is_admin_target": true
+    }
+  ],
+  "security_groups": [
+    {
+      "name": "stratacspm-prod-app-sg",
+      "description": "Production application security group (restricted internal ingress)",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "cidr_blocks": [
+            "10.0.0.0/8"
+          ]
+        }
+      ],
+      "egress": [
+        {
+          "protocol": "-1",
+          "from_port": 0,
+          "to_port": 0,
+          "cidr_blocks": [
+            "0.0.0.0/0"
+          ]
+        }
+      ]
+    }
+  ],
+  "kms_keys": [
+    {
+      "alias": "alias/stratacspm-prod-cmk",
+      "description": "StrataCSPM production CMK",
+      "key_rotation_enabled": true
+    }
+  ],
+  "cloudtrail_trails": [
+    {
+      "name": "stratacspm-org-trail",
+      "s3_bucket_name": "stratacspm-audit-logs-bucket",
+      "is_multi_region": true,
+      "is_logging": true
+    }
+  ],
+  "ebs_encryption": {
+    "default_encryption_enabled": true
+  }
+}

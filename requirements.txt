@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+boto3
+moto[server]
+networkx
+pytest
+httpx
+python-hcl2
