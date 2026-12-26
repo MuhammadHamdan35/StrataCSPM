@@ -13,13 +13,13 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
   const active = policies.find((p) => p.rule_id === selectedId) ?? policies[0] ?? null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div className="lg:col-span-4 surface-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-          <h3 className="text-[12.5px] font-semibold text-[#111111] dark:text-[#FAFAFA]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="lg:col-span-4 stone-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#D6D0C4] dark:border-[#22304A] bg-[#E8E4DC]/60 dark:bg-[#0F1624] flex items-center justify-between">
+          <h3 className="text-[13px] font-semibold text-[#1A1D24] dark:text-[#F1F5F9]">
             Rego v1 Rules
           </h3>
-          <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] tabular-nums">
             {policies.length} loaded
           </span>
         </div>
@@ -31,23 +31,17 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
                 key={p.rule_id}
                 type="button"
                 onClick={() => setSelectedId(p.rule_id)}
-                className={`w-full text-left px-3 py-2.5 rounded-[7px] flex items-center justify-between gap-2 transition-colors ${
+                className={`w-full text-left px-3 py-2.5 rounded-[5px] flex items-center justify-between gap-2 transition-colors ${
                   isActive
-                    ? "bg-[#0066FF]/[0.08] dark:bg-[#3B82F6]/[0.15]"
-                    : "hover:bg-[#FAFAFA] dark:hover:bg-[#19191D]"
+                    ? "bg-[#0F766E]/[0.12] dark:bg-[#14B8A6]/[0.14] border-l-[3px] border-l-[#0F766E] dark:border-l-[#14B8A6]"
+                    : "hover:bg-[#EDEAE4]/70 dark:hover:bg-[#172135] border-l-[3px] border-l-transparent"
                 }`}
               >
                 <div className="min-w-0">
-                  <div
-                    className={`font-mono text-[11.5px] font-medium truncate ${
-                      isActive
-                        ? "text-[#0066FF] dark:text-[#60A5FA]"
-                        : "text-[#111111] dark:text-[#FAFAFA]"
-                    }`}
-                  >
+                  <div className="font-mono text-[11.5px] font-semibold text-[#1A1D24] dark:text-[#F1F5F9] truncate">
                     {p.rule_id}
                   </div>
-                  <div className="font-mono text-[10.5px] text-[#71717A] mt-0.5 truncate">
+                  <div className="font-mono text-[10.5px] text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
                     {p.cis_control} · {p.nist_control}
                   </div>
                 </div>
@@ -58,19 +52,15 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
         </div>
       </div>
 
-      <div className="lg:col-span-8 surface-card overflow-hidden flex flex-col">
-        <div className="px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#FFFFFF] dark:bg-[#141417]">
+      <div className="lg:col-span-8 obsidian-well overflow-hidden flex flex-col">
+        <div className="px-5 py-3 border-b border-[#263042] bg-[#0F141F] dark:bg-[#060911] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <FileCode2 size={15} strokeWidth={1.6} className="text-[#0066FF] dark:text-[#60A5FA] shrink-0" />
+            <FileCode2 size={15} strokeWidth={1.6} className="text-[#14B8A6] shrink-0" />
             <div className="min-w-0">
-              <div className="font-mono text-[12px] font-semibold text-[#111111] dark:text-[#FAFAFA] truncate">
+              <div className="font-mono text-[12px] font-semibold text-[#F8FAFC] truncate">
                 {active ? `policies/${active.filename}` : "Select a policy"}
               </div>
-              {active && (
-                <div className="text-[11.5px] text-[#666666] dark:text-[#A1A1AA]">
-                  {active.title}
-                </div>
-              )}
+              {active && <div className="text-[11.5px] text-[#94A3B8]">{active.title}</div>}
             </div>
           </div>
           {active && (
@@ -80,15 +70,11 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
             </div>
           )}
         </div>
-        <div className="flex-1">
-          {active ? (
-            <RegoCodeView source={active.source_rego} />
-          ) : (
-            <div className="p-8 text-[12.5px] text-[#666666] dark:text-[#A1A1AA]">
-              No policy selected.
-            </div>
-          )}
-        </div>
+        {active ? (
+          <RegoCodeView source={active.source_rego} />
+        ) : (
+          <div className="p-8 text-[12.5px] text-[#94A3B8]">No policy selected.</div>
+        )}
       </div>
     </div>
   );

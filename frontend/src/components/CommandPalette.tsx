@@ -69,12 +69,12 @@ export function CommandPalette({
       { id: "act-drift", group: "Actions", label: "Simulate Drift", meta: "Inject 4 out-of-band mutations", icon: AlertTriangle, onSelect: onSimulateDrift },
       { id: "act-reset", group: "Actions", label: "Reset Baseline", meta: "Re-seed hardened Moto AWS lab", icon: RotateCcw, onSelect: onResetSeed },
       { id: "act-sarif", group: "Actions", label: "Export SARIF 2.1.0", meta: "Download scan findings JSON", icon: Download, onSelect: onExportSarif },
-      { id: "nav-overview", group: "Navigate", label: "Posture Overview", meta: "Gauge, trend, service matrix", icon: LayoutDashboard, onSelect: () => onNavigate("overview") },
-      { id: "nav-findings", group: "Navigate", label: "Findings Explorer", meta: `${findings.length} active findings`, icon: ShieldAlert, onSelect: () => onNavigate("findings") },
-      { id: "nav-drift", group: "Navigate", label: "Drift Detection", meta: `${drifts.length} drift records`, icon: Activity, onSelect: () => onNavigate("drift") },
-      { id: "nav-iam", group: "Navigate", label: "IAM Attack Paths", meta: "Interactive security graph", icon: GitBranch, onSelect: () => onNavigate("iam") },
-      { id: "nav-policies", group: "Navigate", label: "Policy Engine (OPA)", meta: `${policies.length} Rego v1 rules`, icon: FileCode2, onSelect: () => onNavigate("policies") },
-      { id: "nav-history", group: "Navigate", label: "Scan History", meta: "SQLite scan snapshots", icon: History, onSelect: () => onNavigate("history") },
+      { id: "nav-overview", group: "Navigate", label: "Overview", meta: "Command telemetry & service rail", icon: LayoutDashboard, onSelect: () => onNavigate("overview") },
+      { id: "nav-findings", group: "Navigate", label: "Findings", meta: `${findings.length} active findings`, icon: ShieldAlert, onSelect: () => onNavigate("findings") },
+      { id: "nav-iam", group: "Navigate", label: "Attack Graph", meta: "Interactive IAM escalation graph", icon: GitBranch, onSelect: () => onNavigate("iam") },
+      { id: "nav-drift", group: "Navigate", label: "Drift", meta: `${drifts.length} drift records`, icon: Activity, onSelect: () => onNavigate("drift") },
+      { id: "nav-policies", group: "Navigate", label: "Policies", meta: `${policies.length} Rego v1 rules`, icon: FileCode2, onSelect: () => onNavigate("policies") },
+      { id: "nav-history", group: "Navigate", label: "History", meta: "SQLite scan snapshots", icon: History, onSelect: () => onNavigate("history") },
     ];
 
     for (const f of findings.slice(0, 12)) {
@@ -124,10 +124,10 @@ export function CommandPalette({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4">
-      <div className="fixed inset-0 bg-black/35 dark:bg-black/65" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-[560px] rounded-[12px] bg-[#FFFFFF] dark:bg-[#141417] shadow-[0_0_0_1px_rgba(0,0,0,0.12),0_24px_64px_rgba(0,0,0,0.22)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_24px_64px_rgba(0,0,0,0.5)] overflow-hidden">
-        <div className="flex items-center gap-2.5 px-4 h-12 border-b border-black/[0.08] dark:border-white/[0.08]">
-          <Search size={15} strokeWidth={1.6} className="text-[#666666] dark:text-[#A1A1AA] shrink-0" />
+      <div className="fixed inset-0 bg-[#060911]/65" onClick={onClose} aria-hidden="true" />
+      <div className="relative w-full max-w-[560px] rounded-[8px] border border-[#263042] bg-[#131822] text-[#F1F5F9] shadow-[0_24px_64px_rgba(0,0,0,0.45)] overflow-hidden">
+        <div className="flex items-center gap-2.5 px-4 h-12 border-b border-[#263042]">
+          <Search size={15} strokeWidth={1.6} className="text-[#14B8A6] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -140,23 +140,23 @@ export function CommandPalette({
                 onClose();
               }
             }}
-            placeholder="Jump to view, rule, finding, resource, or action..."
-            className="flex-1 bg-transparent text-[13.5px] text-[#111111] dark:text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
+            placeholder="Jump to view, finding, rule, resource, or action..."
+            className="flex-1 bg-transparent text-[13.5px] text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none"
           />
-          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] border border-black/[0.10] dark:border-white/[0.12] bg-[#F4F4F5] dark:bg-[#1C1C21] text-[#666666] dark:text-[#A1A1AA]">
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] border border-[#263042] bg-[#0D111A] text-[#94A3B8]">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-[360px] overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-[12.5px] text-[#666666] dark:text-[#A1A1AA]">
+            <div className="py-10 text-center text-[12.5px] text-[#94A3B8]">
               No matching commands or security objects.
             </div>
           ) : (
             groups.map((grp) => (
               <div key={grp} className="mb-2 last:mb-0">
-                <div className="px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.06em] text-[#71717A]">
+                <div className="px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.07em] text-[#64748B]">
                   {grp}
                 </div>
                 {filtered
@@ -171,18 +171,18 @@ export function CommandPalette({
                           item.onSelect();
                           onClose();
                         }}
-                        className="w-full px-2.5 py-2 rounded-[7px] flex items-center gap-2.5 text-left hover:bg-[#F4F4F5] dark:hover:bg-[#1C1C21] transition-colors"
+                        className="w-full px-2.5 py-2 rounded-[5px] flex items-center gap-2.5 text-left hover:bg-[#1E293B] transition-colors"
                       >
-                        <Icon size={14} strokeWidth={1.6} className="text-[#666666] dark:text-[#A1A1AA] shrink-0" />
+                        <Icon size={14} strokeWidth={1.6} className="text-[#14B8A6] shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[12.5px] font-medium text-[#111111] dark:text-[#FAFAFA] truncate">
+                          <div className="text-[12.5px] font-medium text-[#F8FAFC] truncate">
                             {item.label}
                           </div>
-                          <div className="font-mono text-[10.5px] text-[#666666] dark:text-[#A1A1AA] truncate">
+                          <div className="font-mono text-[10.5px] text-[#94A3B8] truncate">
                             {item.meta}
                           </div>
                         </div>
-                        <CornerDownLeft size={12} strokeWidth={1.5} className="text-[#A1A1AA] shrink-0" />
+                        <CornerDownLeft size={12} strokeWidth={1.5} className="text-[#64748B] shrink-0" />
                       </button>
                     );
                   })}

@@ -10,12 +10,12 @@ import {
 } from "@tanstack/react-table";
 import { ArrowUpDown, Search } from "lucide-react";
 import type { FindingRecord, Severity } from "../types";
+import { InspectorPanel } from "./InspectionDrawer";
 import { ServiceChip, SeverityBadge } from "./SeverityBadge";
 
 interface FindingsTableProps {
   findings: FindingRecord[];
   initialServiceFilter?: string;
-  onSelect: (finding: FindingRecord) => void;
 }
 
 const SEV_ORDER: Record<Severity, number> = {
@@ -28,16 +28,22 @@ const SEV_ORDER: Record<Severity, number> = {
 export function FindingsTable({
   findings,
   initialServiceFilter = "ALL",
-  onSelect,
 }: FindingsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "severity", desc: false }]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState<string>("ALL");
   const [serviceFilter, setServiceFilter] = useState<string>(initialServiceFilter);
+  const [selectedId, setSelectedId] = useState<number | null>(findings[0]?.id ?? null);
 
   useEffect(() => {
     setServiceFilter(initialServiceFilter);
   }, [initialServiceFilter]);
+
+  useEffect(() => {
+    if (findings.length > 0 && !findings.some((f) => f.id === selectedId)) {
+      setSelectedId(findings[0].id);
+    }
+  }, [findings, selectedId]);
 
   const services = useMemo(
     () => Array.from(new Set(findings.map((f) => f.service))).sort(),
@@ -55,6 +61,9 @@ export function FindingsTable({
     [findings, severityFilter, serviceFilter]
   );
 
+  const selectedFinding =
+    filteredData.find((f) => f.id === selectedId) ?? filteredData[0] ?? null;
+
   const columns = useMemo<ColumnDef<FindingRecord>[]>(
     () => [
       {
@@ -67,12 +76,12 @@ export function FindingsTable({
         accessorKey: "title",
         header: "Finding",
         cell: ({ row }) => (
-          <div className="min-w-[240px] max-w-[380px]">
-            <div className="text-[12.5px] font-medium text-[#111111] dark:text-[#FAFAFA] truncate">
+          <div className="min-w-[180px] max-w-[280px]">
+            <div className="text-[12.5px] font-medium text-[#1A1D24] dark:text-[#F1F5F9] truncate">
               {row.original.title}
             </div>
-            <div className="font-mono text-[11px] text-[#666666] dark:text-[#A1A1AA] truncate mt-0.5">
-              {row.original.rule_id}
+            <div className="font-mono text-[10.5px] text-[#57534E] dark:text-[#94A3B8] truncate mt-0.5">
+              {row.original.rule_id} · {row.original.resource_id}
             </div>
           </div>
         ),
@@ -83,29 +92,11 @@ export function FindingsTable({
         cell: ({ getValue }) => <ServiceChip service={String(getValue())} />,
       },
       {
-        accessorKey: "resource_id",
-        header: "Resource",
-        cell: ({ getValue }) => (
-          <span className="font-mono text-[11.5px] text-[#111111] dark:text-[#FAFAFA]">
-            {String(getValue())}
-          </span>
-        ),
-      },
-      {
         accessorKey: "cis_control",
-        header: "Compliance",
+        header: "CIS",
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-[#666666] dark:text-[#A1A1AA] whitespace-nowrap">
-            {row.original.cis_control} · {row.original.nist_control}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "source",
-        header: "Source",
-        cell: ({ getValue }) => (
-          <span className="inline-flex items-center font-mono text-[10px] font-medium px-1.5 py-0.5 rounded-[4px] bg-[#F4F4F5] dark:bg-[#1C1C21] text-[#666666] dark:text-[#A1A1AA] border border-black/[0.06] dark:border-white/[0.08]">
-            {String(getValue())}
+          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] whitespace-nowrap">
+            {row.original.cis_control}
           </span>
         ),
       },
@@ -125,98 +116,116 @@ export function FindingsTable({
   });
 
   return (
-    <div className="surface-card overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center gap-2.5 justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search size={13} strokeWidth={1.6} className="absolute left-2.5 top-2.5 text-[#71717A]" />
-            <input
-              type="text"
-              value={globalFilter}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Filter rule, resource, ARN..."
-              className="h-8 pl-8 pr-3 w-64 text-[12.5px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#0F0F11] rounded-[6px] text-[#111111] dark:text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none focus:border-[#0066FF]"
-            />
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      {/* Left Master List (7 cols) */}
+      <div className="xl:col-span-7 stone-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#D6D0C4] dark:border-[#22304A] bg-[#E8E4DC]/60 dark:bg-[#0F1624] flex flex-wrap items-center gap-2 justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search size={13} strokeWidth={1.6} className="absolute left-2.5 top-2.5 text-[#57534E] dark:text-[#94A3B8]" />
+              <input
+                type="text"
+                value={globalFilter}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                placeholder="Filter rule, resource..."
+                className="h-8 pl-8 pr-2.5 w-48 text-[12px] border border-[#C8C2B6] dark:border-[#22304A] bg-[#F7F5F0] dark:bg-[#121A2A] rounded-[5px] text-[#1A1D24] dark:text-[#F1F5F9] placeholder:text-[#78716C] focus:outline-none focus:border-[#0F766E] dark:focus:border-[#14B8A6]"
+              />
+            </div>
+            <select
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value)}
+              className="h-8 px-2 text-[11.5px] font-mono border border-[#C8C2B6] dark:border-[#22304A] bg-[#F7F5F0] dark:bg-[#121A2A] rounded-[5px] text-[#1A1D24] dark:text-[#F1F5F9]"
+            >
+              <option value="ALL">ALL SEV</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <select
+              value={serviceFilter}
+              onChange={(e) => setServiceFilter(e.target.value)}
+              className="h-8 px-2 text-[11.5px] font-mono border border-[#C8C2B6] dark:border-[#22304A] bg-[#F7F5F0] dark:bg-[#121A2A] rounded-[5px] text-[#1A1D24] dark:text-[#F1F5F9]"
+            >
+              <option value="ALL">ALL SVC</option>
+              {services.map((s) => (
+                <option key={s} value={s}>
+                  {s.toUpperCase()}
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            className="h-8 px-2.5 text-[12px] font-medium border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#0F0F11] rounded-[6px] text-[#111111] dark:text-[#FAFAFA] focus:outline-none focus:border-[#0066FF]"
-          >
-            <option value="ALL">All severities</option>
-            <option value="CRITICAL">Critical</option>
-            <option value="HIGH">High</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="LOW">Low</option>
-          </select>
-          <select
-            value={serviceFilter}
-            onChange={(e) => setServiceFilter(e.target.value)}
-            className="h-8 px-2.5 text-[12px] font-medium border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#0F0F11] rounded-[6px] text-[#111111] dark:text-[#FAFAFA] focus:outline-none focus:border-[#0066FF]"
-          >
-            <option value="ALL">All services</option>
-            {services.map((s) => (
-              <option key={s} value={s}>
-                {s.toUpperCase()}
-              </option>
-            ))}
-          </select>
+          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] tabular-nums">
+            {table.getRowModel().rows.length} rows
+          </span>
         </div>
-        <span className="font-mono text-[11px] text-[#666666] dark:text-[#A1A1AA] tabular-nums">
-          {table.getRowModel().rows.length} rows
-        </span>
-      </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            {table.getHeaderGroups().map((hg) => (
-              <tr
-                key={hg.id}
-                className="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#FAFAFA] dark:bg-[#0F0F11]"
-              >
-                {hg.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    onClick={header.column.getToggleSortingHandler()}
-                    className="px-5 py-2.5 text-[10.5px] font-mono uppercase tracking-[0.05em] text-[#666666] dark:text-[#A1A1AA] font-medium cursor-pointer select-none whitespace-nowrap"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      <ArrowUpDown size={11} strokeWidth={1.5} className="text-[#A1A1AA]" />
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07]">
-            {table.getRowModel().rows.length > 0 ? (
-              table.getRowModel().rows.map((row) => (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              {table.getHeaderGroups().map((hg) => (
                 <tr
-                  key={row.id}
-                  onClick={() => onSelect(row.original)}
-                  className="cursor-pointer hover:bg-[#FAFAFA] dark:hover:bg-[#19191D] transition-colors"
+                  key={hg.id}
+                  className="border-b border-[#D6D0C4] dark:border-[#22304A] bg-[#EDEAE4]/70 dark:bg-[#0D1320]"
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-5 py-2.5 whitespace-nowrap align-middle">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
+                  {hg.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      onClick={header.column.getToggleSortingHandler()}
+                      className="px-4 py-2 text-[10px] font-mono uppercase tracking-[0.06em] text-[#57534E] dark:text-[#94A3B8] font-semibold cursor-pointer select-none whitespace-nowrap"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <ArrowUpDown size={10} strokeWidth={1.6} />
+                      </span>
+                    </th>
                   ))}
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-5 py-12 text-center text-[13px] text-[#666666] dark:text-[#A1A1AA]"
-                >
-                  No findings match the current filter.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-[#DDD7CB] dark:divide-[#1E2B42]">
+              {table.getRowModel().rows.length > 0 ? (
+                table.getRowModel().rows.map((row) => {
+                  const isActive = selectedFinding?.id === row.original.id;
+                  return (
+                    <tr
+                      key={row.id}
+                      onClick={() => setSelectedId(row.original.id)}
+                      className={`cursor-pointer transition-colors ${
+                        isActive
+                          ? "bg-[#0F766E]/[0.10] dark:bg-[#14B8A6]/[0.12] border-l-[3px] border-l-[#0F766E] dark:border-l-[#14B8A6]"
+                          : "hover:bg-[#EDEAE4]/70 dark:hover:bg-[#172135] border-l-[3px] border-l-transparent"
+                      }`}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <td key={cell.id} className="px-4 py-2.5 whitespace-nowrap align-middle">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td
+                    colSpan={columns.length}
+                    className="px-4 py-12 text-center text-[12.5px] text-[#57534E] dark:text-[#94A3B8]"
+                  >
+                    No findings match the current filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Right Persistent Inspector Panel (5 cols) */}
+      <div className="xl:col-span-5 xl:sticky xl:top-5">
+        <InspectorPanel
+          inline
+          item={selectedFinding ? { kind: "finding", data: selectedFinding } : null}
+        />
       </div>
     </div>
   );

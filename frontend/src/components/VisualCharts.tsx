@@ -4,9 +4,11 @@ import type { ScanSummary } from "../types";
 export function PostureGauge({
   score,
   hasData,
+  darkSurface = false,
 }: {
   score: number;
   hasData: boolean;
+  darkSurface?: boolean;
 }) {
   const clamped = Math.max(0, Math.min(100, hasData ? score : 0));
   const size = 148;
@@ -16,19 +18,19 @@ export function PostureGauge({
   const offset = circumference - (clamped / 100) * circumference;
 
   const color = !hasData
-    ? "#A1A1AA"
+    ? "#64748B"
     : clamped >= 90
-    ? "#18A058"
+    ? "#14B8A6"
     : clamped >= 60
-    ? "#E5A000"
-    : "#E5484D";
+    ? "#FBBF24"
+    : "#F87171";
 
   const statusText = !hasData
     ? "NO SCAN"
     : clamped >= 90
-    ? "HEALTHY"
+    ? "HARDENED"
     : clamped >= 60
-    ? "AT RISK"
+    ? "DEGRADED"
     : "CRITICAL";
 
   return (
@@ -39,9 +41,8 @@ export function PostureGauge({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="currentColor"
+          stroke={darkSurface ? "#263042" : "#D6D0C4"}
           strokeWidth={stroke}
-          className="text-[#E4E4E7] dark:text-[#27272A]"
         />
         <circle
           cx={size / 2}
@@ -57,11 +58,15 @@ export function PostureGauge({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-sans text-[30px] font-semibold tracking-[-0.03em] leading-none text-[#111111] dark:text-[#FAFAFA] tabular-nums">
+        <span
+          className={`font-sans text-[30px] font-semibold tracking-[-0.03em] leading-none tabular-nums ${
+            darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"
+          }`}
+        >
           {hasData ? `${clamped.toFixed(0)}%` : "--"}
         </span>
         <span
-          className="font-mono text-[9.5px] font-semibold tracking-[0.08em] mt-1.5"
+          className="font-mono text-[9.5px] font-semibold tracking-[0.09em] mt-1.5"
           style={{ color }}
         >
           {statusText}
@@ -76,23 +81,29 @@ export function SeverityStackedBar({
   high,
   medium,
   low,
+  darkSurface = false,
 }: {
   critical: number;
   high: number;
   medium: number;
   low: number;
+  darkSurface?: boolean;
 }) {
   const total = critical + high + medium + low;
   const segments = [
-    { key: "CRITICAL", label: "Critical", count: critical, color: "#E5484D" },
-    { key: "HIGH", label: "High", count: high, color: "#F76808" },
-    { key: "MEDIUM", label: "Medium", count: medium, color: "#E5A000" },
-    { key: "LOW", label: "Low", count: low, color: "#71717A" },
+    { key: "CRITICAL", label: "Critical", count: critical, color: darkSurface ? "#F87171" : "#DC2626" },
+    { key: "HIGH", label: "High", count: high, color: darkSurface ? "#FB923C" : "#EA580C" },
+    { key: "MEDIUM", label: "Medium", count: medium, color: darkSurface ? "#FBBF24" : "#D97706" },
+    { key: "LOW", label: "Low", count: low, color: "#64748B" },
   ];
 
   return (
     <div className="space-y-2.5">
-      <div className="h-2 w-full rounded-[3px] bg-[#E4E4E7] dark:bg-[#27272A] overflow-hidden flex">
+      <div
+        className={`h-2 w-full rounded-[2px] overflow-hidden flex ${
+          darkSurface ? "bg-[#263042]" : "bg-[#DDD7CB] dark:bg-[#22304A]"
+        }`}
+      >
         {total > 0 &&
           segments.map((seg) => {
             if (seg.count === 0) return null;
@@ -107,19 +118,27 @@ export function SeverityStackedBar({
             );
           })}
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-3">
         {segments.map((seg) => (
           <div key={seg.key} className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span
-                className="w-2 h-2 rounded-[2px] shrink-0"
+                className="w-2 h-2 rounded-[1px] shrink-0"
                 style={{ backgroundColor: seg.color }}
               />
-              <span className="text-[11px] text-[#666666] dark:text-[#A1A1AA] truncate">
+              <span
+                className={`font-mono text-[10px] uppercase tracking-[0.04em] truncate ${
+                  darkSurface ? "text-[#94A3B8]" : "text-[#57534E] dark:text-[#94A3B8]"
+                }`}
+              >
                 {seg.label}
               </span>
             </div>
-            <div className="font-mono text-[15px] font-semibold text-[#111111] dark:text-[#FAFAFA] tabular-nums mt-0.5 pl-3.5">
+            <div
+              className={`font-mono text-[16px] font-semibold tabular-nums mt-0.5 pl-3.5 ${
+                darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"
+              }`}
+            >
               {seg.count}
             </div>
           </div>
@@ -133,28 +152,36 @@ export function PostureTrendChart({
   scans,
   activeScanId,
   onSelectScan,
+  darkSurface = false,
 }: {
   scans: ScanSummary[];
   activeScanId: number | null;
   onSelectScan: (scanId: number) => void;
+  darkSurface?: boolean;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const chronological = [...scans].reverse().slice(-12);
 
   if (chronological.length === 0) {
     return (
-      <div className="h-[172px] flex items-center justify-center rounded-[8px] border border-dashed border-black/[0.10] dark:border-white/[0.12] text-[12.5px] text-[#666666] dark:text-[#A1A1AA]">
-        Run scans to plot live posture score history.
+      <div
+        className={`h-[156px] flex items-center justify-center rounded-[6px] border border-dashed text-[12px] font-mono ${
+          darkSurface
+            ? "border-[#263042] text-[#94A3B8]"
+            : "border-[#C8C2B6] dark:border-[#22304A] text-[#57534E] dark:text-[#94A3B8]"
+        }`}
+      >
+        Execute a scan to plot posture score trajectory.
       </div>
     );
   }
 
-  const width = 620;
-  const height = 172;
-  const padL = 40;
-  const padR = 16;
-  const padT = 16;
-  const padB = 28;
+  const width = 540;
+  const height = 152;
+  const padL = 38;
+  const padR = 14;
+  const padT = 14;
+  const padB = 24;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -180,27 +207,43 @@ export function PostureTrendChart({
   const displayScan = hovered?.scan ?? chronological[chronological.length - 1];
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono">
-        <span className="text-[#666666] dark:text-[#A1A1AA]">
-          {hovered ? "INSPECTING" : "LATEST"}: <span className="text-[#111111] dark:text-[#FAFAFA] font-semibold">#{displayScan.id}</span>
+    <div className="space-y-1.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono ${
+          darkSurface ? "text-[#94A3B8]" : "text-[#57534E] dark:text-[#94A3B8]"
+        }`}
+      >
+        <span>
+          {hovered ? "POINT" : "LATEST"}:{" "}
+          <strong className={darkSurface ? "text-[#14B8A6]" : "text-[#0F766E] dark:text-[#14B8A6]"}>
+            #{displayScan.id}
+          </strong>
         </span>
-        <div className="flex items-center gap-3 tabular-nums text-[#666666] dark:text-[#A1A1AA]">
+        <div className="flex items-center gap-3 tabular-nums">
           <span>
-            SCORE <strong className="text-[#111111] dark:text-[#FAFAFA]">{displayScan.posture_score.toFixed(1)}%</strong>
+            SCORE{" "}
+            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
+              {displayScan.posture_score.toFixed(1)}%
+            </strong>
           </span>
           <span>
-            FINDINGS <strong className="text-[#111111] dark:text-[#FAFAFA]">{displayScan.total_findings}</strong>
+            DRIFT{" "}
+            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
+              {displayScan.drift_count}
+            </strong>
           </span>
           <span>
-            DRIFTS <strong className="text-[#111111] dark:text-[#FAFAFA]">{displayScan.drift_count}</strong>
+            FIND{" "}
+            <strong className={darkSurface ? "text-[#F8FAFC]" : "text-[#1A1D24] dark:text-[#F1F5F9]"}>
+              {displayScan.total_findings}
+            </strong>
           </span>
         </div>
       </div>
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[160px] block overflow-visible"
+        className="w-full h-[146px] block overflow-visible"
         onMouseLeave={() => setHoveredIdx(null)}
       >
         {[0, 50, 100].map((val) => {
@@ -212,15 +255,14 @@ export function PostureTrendChart({
                 y1={y}
                 x2={width - padR}
                 y2={y}
-                stroke="currentColor"
+                stroke={darkSurface ? "#263042" : "#D6D0C4"}
                 strokeDasharray={val === 0 ? "none" : "3 3"}
-                className="text-black/[0.08] dark:text-white/[0.10]"
               />
               <text
                 x={padL - 8}
                 y={y + 3.5}
                 textAnchor="end"
-                className="fill-[#666666] dark:fill-[#A1A1AA] font-mono text-[10px]"
+                className={`${darkSurface ? "fill-[#64748B]" : "fill-[#57534E]"} font-mono text-[9.5px]`}
               >
                 {val}%
               </text>
@@ -228,15 +270,13 @@ export function PostureTrendChart({
           );
         })}
 
-        {areaPath && (
-          <path d={areaPath} fill="#0066FF" fillOpacity="0.08" />
-        )}
+        {areaPath && <path d={areaPath} fill="#14B8A6" fillOpacity="0.14" />}
 
         {points.length > 1 && (
           <path
             d={linePath}
             fill="none"
-            stroke="#0066FF"
+            stroke="#14B8A6"
             strokeWidth="2"
             strokeLinejoin="round"
           />
@@ -245,12 +285,12 @@ export function PostureTrendChart({
         {points.map((pt, idx) => {
           const isActive = pt.scan.id === activeScanId;
           const isHovered = idx === hoveredIdx;
-          const dotColor =
+          const ptColor =
             pt.scan.posture_score >= 90
-              ? "#18A058"
+              ? "#14B8A6"
               : pt.scan.posture_score >= 60
-              ? "#E5A000"
-              : "#E5484D";
+              ? "#FBBF24"
+              : "#F87171";
           return (
             <g
               key={pt.scan.id}
@@ -258,21 +298,15 @@ export function PostureTrendChart({
               onMouseEnter={() => setHoveredIdx(idx)}
               onClick={() => onSelectScan(pt.scan.id)}
             >
-              <rect
-                x={pt.x - 14}
-                y={padT}
-                width={28}
-                height={plotH}
-                fill="transparent"
-              />
+              <rect x={pt.x - 14} y={padT} width={28} height={plotH} fill="transparent" />
               {(isActive || isHovered) && (
                 <line
                   x1={pt.x}
                   y1={padT}
                   x2={pt.x}
                   y2={padT + plotH}
-                  stroke={dotColor}
-                  strokeOpacity="0.35"
+                  stroke={ptColor}
+                  strokeOpacity="0.45"
                   strokeDasharray="2 2"
                 />
               )}
@@ -281,19 +315,21 @@ export function PostureTrendChart({
                 y={pt.y - (isHovered || isActive ? 5 : 3.5)}
                 width={isHovered || isActive ? 10 : 7}
                 height={isHovered || isActive ? 10 : 7}
-                rx={2}
-                fill={dotColor}
-                stroke="#FFFFFF"
+                rx={1}
+                fill={ptColor}
+                stroke={darkSurface ? "#131822" : "#F7F5F0"}
                 strokeWidth="1.5"
               />
               <text
                 x={pt.x}
-                y={height - 8}
+                y={height - 6}
                 textAnchor="middle"
-                className={`font-mono text-[10px] ${
+                className={`font-mono text-[9.5px] ${
                   isActive
-                    ? "fill-[#0066FF] dark:fill-[#3B82F6] font-semibold"
-                    : "fill-[#666666] dark:fill-[#A1A1AA]"
+                    ? "fill-[#14B8A6] font-semibold"
+                    : darkSurface
+                    ? "fill-[#64748B]"
+                    : "fill-[#57534E]"
                 }`}
               >
                 #{pt.scan.id}
@@ -309,28 +345,28 @@ export function PostureTrendChart({
 export function CodeDiffView({ content }: { content: string }) {
   const lines = content.split("\n");
   return (
-    <div className="rounded-[8px] border border-black/[0.08] dark:border-white/[0.10] bg-[#FAFAFA] dark:bg-[#0D0D10] overflow-x-auto font-mono text-[11.5px] leading-[1.6]">
+    <div className="obsidian-well overflow-x-auto font-mono text-[11.5px] leading-[1.6] py-1">
       {lines.map((line, idx) => {
         const isAdd = line.startsWith("+") && !line.startsWith("+++");
         const isDel = line.startsWith("-") && !line.startsWith("---");
         const isHunk = line.startsWith("@@") || line.startsWith("---") || line.startsWith("+++");
         const rowBg = isAdd
-          ? "bg-[#ECFDF3] dark:bg-[#0D2818]"
+          ? "bg-[#0D2E22]"
           : isDel
-          ? "bg-[#FEF3F2] dark:bg-[#2A1215]"
+          ? "bg-[#31151B]"
           : isHunk
-          ? "bg-[#F4F4F5] dark:bg-[#19191E]"
+          ? "bg-[#1A2233]"
           : "";
         const textColor = isAdd
-          ? "text-[#067647] dark:text-[#47CD89]"
+          ? "text-[#34D399]"
           : isDel
-          ? "text-[#B42318] dark:text-[#F97066]"
+          ? "text-[#F87171]"
           : isHunk
-          ? "text-[#0066FF] dark:text-[#60A5FA]"
-          : "text-[#111111] dark:text-[#E4E4E7]";
+          ? "text-[#14B8A6]"
+          : "text-[#E2E8F0]";
         return (
           <div key={idx} className={`flex min-w-max ${rowBg}`}>
-            <span className="w-9 shrink-0 select-none text-right pr-2.5 text-[#A1A1AA] dark:text-[#52525B] border-r border-black/[0.06] dark:border-white/[0.06] tabular-nums">
+            <span className="w-9 shrink-0 select-none text-right pr-2.5 text-[#475569] border-r border-[#263042] tabular-nums">
               {idx + 1}
             </span>
             <span className={`px-3 whitespace-pre ${textColor}`}>{line || " "}</span>
@@ -360,28 +396,28 @@ const REGO_KEYWORDS = new Set([
 function highlightRegoLine(line: string) {
   const trimmed = line.trimStart();
   if (trimmed.startsWith("#")) {
-    return <span className="text-[#71717A] dark:text-[#71717A] italic">{line}</span>;
+    return <span className="text-[#64748B] italic">{line}</span>;
   }
 
   const tokens = line.split(/("[^"]*"|\b[a-zA-Z_][a-zA-Z0-9_]*\b)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith('"') && tok.endsWith('"')) {
       return (
-        <span key={i} className="text-[#067647] dark:text-[#47CD89]">
+        <span key={i} className="text-[#34D399]">
           {tok}
         </span>
       );
     }
     if (REGO_KEYWORDS.has(tok)) {
       return (
-        <span key={i} className="text-[#0066FF] dark:text-[#60A5FA] font-medium">
+        <span key={i} className="text-[#14B8A6] font-medium">
           {tok}
         </span>
       );
     }
     if (tok === "rego" || tok === "v1" || tok === "input" || tok === "object" || tok === "sprintf") {
       return (
-        <span key={i} className="text-[#B54708] dark:text-[#FDB022]">
+        <span key={i} className="text-[#FBBF24]">
           {tok}
         </span>
       );
@@ -393,13 +429,13 @@ function highlightRegoLine(line: string) {
 export function RegoCodeView({ source }: { source: string }) {
   const lines = source.split("\n");
   return (
-    <div className="bg-[#FAFAFA] dark:bg-[#0D0D10] overflow-x-auto font-mono text-[12px] leading-[1.65] py-3">
+    <div className="bg-[#131822] dark:bg-[#080C15] overflow-x-auto font-mono text-[12px] leading-[1.65] py-3 text-[#E2E8F0]">
       {lines.map((line, idx) => (
-        <div key={idx} className="flex min-w-max hover:bg-black/[0.025] dark:hover:bg-white/[0.03]">
-          <span className="w-11 shrink-0 select-none text-right pr-3 text-[#A1A1AA] dark:text-[#52525B] tabular-nums">
+        <div key={idx} className="flex min-w-max hover:bg-white/[0.04]">
+          <span className="w-11 shrink-0 select-none text-right pr-3 text-[#475569] tabular-nums">
             {idx + 1}
           </span>
-          <span className="pr-5 whitespace-pre text-[#111111] dark:text-[#E4E4E7]">
+          <span className="pr-5 whitespace-pre">
             {line ? highlightRegoLine(line) : " "}
           </span>
         </div>
