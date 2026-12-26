@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -9,13 +9,11 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowUpDown, Search } from "lucide-react";
-import type { DrawerItem, FindingRecord, Severity } from "../types";
-import { CvssMeter, ServiceChip } from "./SeverityBadge";
+import type { FindingRecord, Severity } from "../types";
+import { ExposureTag, ServiceLabel, SeverityBadge } from "./SeverityBadge";
 
 interface FindingsTableProps {
   findings: FindingRecord[];
-  initialServiceFilter?: string;
-  selectedItem: DrawerItem | null;
   onSelect: (finding: FindingRecord) => void;
 }
 
@@ -26,20 +24,11 @@ const SEV_ORDER: Record<Severity, number> = {
   LOW: 3,
 };
 
-export function FindingsTable({
-  findings,
-  initialServiceFilter = "ALL",
-  selectedItem,
-  onSelect,
-}: FindingsTableProps) {
+export function FindingsTable({ findings, onSelect }: FindingsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "severity", desc: false }]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState<string>("ALL");
-  const [serviceFilter, setServiceFilter] = useState<string>(initialServiceFilter);
-
-  useEffect(() => {
-    setServiceFilter(initialServiceFilter);
-  }, [initialServiceFilter]);
+  const [serviceFilter, setServiceFilter] = useState<string>("ALL");
 
   const services = useMemo(
     () => Array.from(new Set(findings.map((f) => f.service))).sort(),
@@ -61,52 +50,48 @@ export function FindingsTable({
     () => [
       {
         accessorKey: "severity",
-        header: "CVSS / Severity",
+        header: "Severity",
         sortingFn: (a, b) => SEV_ORDER[a.original.severity] - SEV_ORDER[b.original.severity],
-        cell: ({ row }) => <CvssMeter severity={row.original.severity} />,
+        cell: ({ row }) => <SeverityBadge severity={row.original.severity} />,
       },
       {
         accessorKey: "title",
-        header: "Vulnerability / Policy Rule",
+        header: "Finding",
         cell: ({ row }) => (
-          <div className="min-w-[220px] max-w-[380px]">
-            <div className="text-[12px] font-medium text-[#16191F] dark:text-[#EEF2F6] truncate">
+          <div className="min-w-[220px] max-w-[340px]">
+            <div className="text-[12.5px] font-medium text-[#111827] dark:text-[#F3F4F6] truncate">
               {row.original.title}
             </div>
-            <div className="font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4] truncate">
+            <div className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate">
               {row.original.rule_id}
             </div>
           </div>
         ),
       },
       {
-        accessorKey: "service",
-        header: "Service",
-        cell: ({ getValue }) => <ServiceChip service={String(getValue())} />,
-      },
-      {
-        accessorKey: "resource_id",
-        header: "Resource",
-        cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] text-[#0972D3] dark:text-[#539BF5]">
-            {String(getValue())}
-          </span>
-        ),
-      },
-      {
         accessorKey: "cis_control",
-        header: "CIS / NIST",
+        header: "Control",
         cell: ({ row }) => (
-          <span className="font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4] whitespace-nowrap">
+          <span className="font-mono text-[11.5px] text-[#374151] dark:text-[#D1D5DB] whitespace-nowrap">
             {row.original.cis_control} / {row.original.nist_control}
           </span>
         ),
       },
       {
-        accessorKey: "source",
-        header: "Source",
+        id: "exposure",
+        header: "Exposure",
+        cell: ({ row }) => <ExposureTag ruleId={row.original.rule_id} />,
+      },
+      {
+        accessorKey: "service",
+        header: "Service",
+        cell: ({ getValue }) => <ServiceLabel service={String(getValue())} />,
+      },
+      {
+        accessorKey: "resource_id",
+        header: "Resource",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#F4F6F8] dark:bg-[#1D2633] text-[#545B64] dark:text-[#9AA5B4]">
+          <span className="font-mono text-[11.5px] text-[#0067B8] dark:text-[#3B82F6]">
             {String(getValue())}
           </span>
         ),
@@ -127,34 +112,44 @@ export function FindingsTable({
   });
 
   return (
-    <div className="panel-box overflow-hidden">
-      <div className="panel-header px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] overflow-hidden">
+      {/* Fluent Command Toolbar */}
+      <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#2A2E37] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
-            <Search size={12} className="absolute left-2.5 top-2 text-[#545B64]" />
+            <Search
+              size={13}
+              strokeWidth={1.5}
+              className="absolute left-2.5 top-2.5 text-[#6B7280] dark:text-[#9CA3AF]"
+            />
             <input
               type="text"
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Filter rule, resource, ARN..."
-              className="h-7 pl-7 pr-2.5 w-56 text-[11.5px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#11161D] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6] focus:outline-none focus:border-[#0972D3]"
+              placeholder="Filter rule, resource, control..."
+              className="h-8 pl-8 pr-3 w-60 text-[12.5px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] rounded-[6px] text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0067B8] dark:focus:border-[#3B82F6]"
             />
           </div>
 
-          {/* Greenbone-style segmented severity buttons */}
-          <div className="inline-flex rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] overflow-hidden font-mono text-[10px]">
-            {["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => (
+          <div className="inline-flex rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] overflow-hidden text-[12px]">
+            {[
+              { id: "ALL", label: "All" },
+              { id: "CRITICAL", label: "Critical" },
+              { id: "HIGH", label: "High" },
+              { id: "MEDIUM", label: "Medium" },
+              { id: "LOW", label: "Low" },
+            ].map((item) => (
               <button
-                key={s}
+                key={item.id}
                 type="button"
-                onClick={() => setSeverityFilter(s)}
-                className={`px-2 py-1 border-r last:border-r-0 border-[#CFD6DE] dark:border-[#2B3647] transition-colors ${
-                  severityFilter === s
-                    ? "bg-[#0972D3] text-[#FFFFFF] font-semibold"
-                    : "bg-[#FFFFFF] dark:bg-[#171E28] text-[#545B64] dark:text-[#9AA5B4] hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
+                onClick={() => setSeverityFilter(item.id)}
+                className={`px-2.5 h-8 border-r last:border-r-0 border-[#E5E7EB] dark:border-[#2A2E37] font-medium transition-colors ${
+                  severityFilter === item.id
+                    ? "bg-[#E8EBF0] dark:bg-[#232730] text-[#111827] dark:text-[#F3F4F6]"
+                    : "bg-[#FFFFFF] dark:bg-[#16181D] text-[#6B7280] dark:text-[#9CA3AF] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
                 }`}
               >
-                {s === "ALL" ? "ALL" : s.slice(0, 4)}
+                {item.label}
               </button>
             ))}
           </div>
@@ -162,9 +157,9 @@ export function FindingsTable({
           <select
             value={serviceFilter}
             onChange={(e) => setServiceFilter(e.target.value)}
-            className="h-7 px-2 text-[11px] font-mono border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#11161D] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6]"
+            className="h-8 px-2.5 text-[12px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] rounded-[6px] text-[#111827] dark:text-[#F3F4F6] focus:outline-none focus:border-[#0067B8]"
           >
-            <option value="ALL">SVC: ALL</option>
+            <option value="ALL">All services</option>
             {services.map((s) => (
               <option key={s} value={s}>
                 {s.toUpperCase()}
@@ -173,8 +168,8 @@ export function FindingsTable({
           </select>
         </div>
 
-        <span className="font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4] tabular-nums">
-          {table.getRowModel().rows.length} of {findings.length} results
+        <span className="font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+          {table.getRowModel().rows.length} of {findings.length}
         </span>
       </div>
 
@@ -184,51 +179,43 @@ export function FindingsTable({
             {table.getHeaderGroups().map((hg) => (
               <tr
                 key={hg.id}
-                className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922]"
+                className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026]"
               >
                 {hg.headers.map((header) => (
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className="px-3 py-2 text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4] font-semibold cursor-pointer select-none whitespace-nowrap"
+                    className="px-4 py-2.5 text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF] cursor-pointer select-none whitespace-nowrap"
                   >
                     <span className="inline-flex items-center gap-1">
                       {flexRender(header.column.columnDef.header, header.getContext())}
-                      <ArrowUpDown size={10} />
+                      <ArrowUpDown size={11} strokeWidth={1.5} />
                     </span>
                   </th>
                 ))}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040]">
+          <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
             {table.getRowModel().rows.length > 0 ? (
-              table.getRowModel().rows.map((row) => {
-                const isSel =
-                  selectedItem?.kind === "finding" && selectedItem.data.id === row.original.id;
-                return (
-                  <tr
-                    key={row.id}
-                    onClick={() => onSelect(row.original)}
-                    className={`h-10 cursor-pointer transition-colors ${
-                      isSel
-                        ? "bg-[#EFF6FF] dark:bg-[#12243A]"
-                        : "hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
-                    }`}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-3 py-1.5 whitespace-nowrap align-middle">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })
+              table.getRowModel().rows.map((row) => (
+                <tr
+                  key={row.id}
+                  onClick={() => onSelect(row.original)}
+                  className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-4 py-2 whitespace-nowrap align-middle">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : (
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-10 text-center text-[12px] text-[#545B64] dark:text-[#9AA5B4]"
+                  className="px-4 py-12 text-center text-[13px] text-[#6B7280] dark:text-[#9CA3AF]"
                 >
                   No findings match the current filter.
                 </td>

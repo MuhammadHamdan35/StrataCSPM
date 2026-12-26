@@ -9,12 +9,11 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowUpDown, Search } from "lucide-react";
-import type { DrawerItem, DriftRecord, Severity } from "../types";
-import { CvssMeter, ServiceChip } from "./SeverityBadge";
+import type { DriftRecord, Severity } from "../types";
+import { ExposureTag, ServiceLabel, SeverityBadge } from "./SeverityBadge";
 
 interface DriftTableProps {
   drifts: DriftRecord[];
-  selectedItem: DrawerItem | null;
   onSelect: (drift: DriftRecord) => void;
 }
 
@@ -25,7 +24,7 @@ const SEV_ORDER: Record<Severity, number> = {
   LOW: 3,
 };
 
-export function DriftTable({ drifts, selectedItem, onSelect }: DriftTableProps) {
+export function DriftTable({ drifts, onSelect }: DriftTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "severity", desc: false }]);
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -33,20 +32,15 @@ export function DriftTable({ drifts, selectedItem, onSelect }: DriftTableProps) 
     () => [
       {
         accessorKey: "severity",
-        header: "CVSS / Severity",
+        header: "Severity",
         sortingFn: (a, b) => SEV_ORDER[a.original.severity] - SEV_ORDER[b.original.severity],
-        cell: ({ row }) => <CvssMeter severity={row.original.severity} />,
-      },
-      {
-        accessorKey: "service",
-        header: "Service",
-        cell: ({ getValue }) => <ServiceChip service={String(getValue())} />,
+        cell: ({ row }) => <SeverityBadge severity={row.original.severity} />,
       },
       {
         accessorKey: "resource_id",
-        header: "Resource",
+        header: "Cloud Resource",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] font-medium text-[#0972D3] dark:text-[#539BF5]">
+          <span className="font-mono text-[11.5px] text-[#0067B8] dark:text-[#3B82F6]">
             {String(getValue())}
           </span>
         ),
@@ -55,34 +49,35 @@ export function DriftTable({ drifts, selectedItem, onSelect }: DriftTableProps) 
         accessorKey: "attribute",
         header: "Drifted Attribute",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[11px] text-[#16191F] dark:text-[#EEF2F6]">
-            {String(getValue())}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "expected_value",
-        header: "Baseline",
-        cell: ({ getValue }) => (
-          <span className="font-mono text-[10.5px] text-[#1E8E3E] dark:text-[#4ADE80] max-w-[180px] truncate block">
-            {String(getValue())}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "live_value",
-        header: "Live Value",
-        cell: ({ getValue }) => (
-          <span className="font-mono text-[10.5px] text-[#91243E] dark:text-[#F87171] max-w-[200px] truncate block">
+          <span className="font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6]">
             {String(getValue())}
           </span>
         ),
       },
       {
         accessorKey: "cis_control",
-        header: "CIS",
+        header: "Control",
+        cell: ({ row }) => (
+          <span className="font-mono text-[11.5px] text-[#374151] dark:text-[#D1D5DB] whitespace-nowrap">
+            {row.original.cis_control} / {row.original.nist_control}
+          </span>
+        ),
+      },
+      {
+        id: "exposure",
+        header: "Exposure",
+        cell: ({ row }) => <ExposureTag ruleId={row.original.rule_id} isDrift />,
+      },
+      {
+        accessorKey: "service",
+        header: "Service",
+        cell: ({ getValue }) => <ServiceLabel service={String(getValue())} />,
+      },
+      {
+        accessorKey: "live_value",
+        header: "Live Value",
         cell: ({ getValue }) => (
-          <span className="font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4]">
+          <span className="font-mono text-[11px] text-[#B91C1C] dark:text-[#F87171] max-w-[200px] truncate block">
             {String(getValue())}
           </span>
         ),
@@ -103,20 +98,24 @@ export function DriftTable({ drifts, selectedItem, onSelect }: DriftTableProps) 
   });
 
   return (
-    <div className="panel-box overflow-hidden">
-      <div className="panel-header px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] overflow-hidden">
+      <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#2A2E37] flex items-center justify-between gap-3">
         <div className="relative">
-          <Search size={12} className="absolute left-2.5 top-2 text-[#545B64]" />
+          <Search
+            size={13}
+            strokeWidth={1.5}
+            className="absolute left-2.5 top-2.5 text-[#6B7280] dark:text-[#9CA3AF]"
+          />
           <input
             type="text"
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Filter drifted resource or attribute..."
-            className="h-7 pl-7 pr-2.5 w-64 text-[11.5px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#11161D] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6] focus:outline-none focus:border-[#0972D3]"
+            className="h-8 pl-8 pr-3 w-64 text-[12.5px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] rounded-[6px] text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0067B8]"
           />
         </div>
-        <span className="font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4] tabular-nums">
-          {drifts.length} drift{drifts.length === 1 ? "" : "s"} detected
+        <span className="font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+          {drifts.length} drift {drifts.length === 1 ? "record" : "records"}
         </span>
       </div>
 
@@ -126,53 +125,45 @@ export function DriftTable({ drifts, selectedItem, onSelect }: DriftTableProps) 
             {table.getHeaderGroups().map((hg) => (
               <tr
                 key={hg.id}
-                className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922]"
+                className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026]"
               >
                 {hg.headers.map((header) => (
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
-                    className="px-3 py-2 text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4] font-semibold cursor-pointer select-none whitespace-nowrap"
+                    className="px-4 py-2.5 text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF] cursor-pointer select-none whitespace-nowrap"
                   >
                     <span className="inline-flex items-center gap-1">
                       {flexRender(header.column.columnDef.header, header.getContext())}
-                      <ArrowUpDown size={10} />
+                      <ArrowUpDown size={11} strokeWidth={1.5} />
                     </span>
                   </th>
                 ))}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040]">
+          <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
             {table.getRowModel().rows.length > 0 ? (
-              table.getRowModel().rows.map((row) => {
-                const isSel =
-                  selectedItem?.kind === "drift" && selectedItem.data.id === row.original.id;
-                return (
-                  <tr
-                    key={row.id}
-                    onClick={() => onSelect(row.original)}
-                    className={`h-10 cursor-pointer transition-colors ${
-                      isSel
-                        ? "bg-[#EFF6FF] dark:bg-[#12243A]"
-                        : "hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
-                    }`}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-3 py-1.5 whitespace-nowrap align-middle">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })
+              table.getRowModel().rows.map((row) => (
+                <tr
+                  key={row.id}
+                  onClick={() => onSelect(row.original)}
+                  className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-4 py-2 whitespace-nowrap align-middle">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : (
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-10 text-center text-[12px] text-[#545B64] dark:text-[#9AA5B4]"
+                  className="px-4 py-12 text-center text-[13px] text-[#6B7280] dark:text-[#9CA3AF]"
                 >
-                  Zero configuration drift detected against hardened_aws.json.
+                  No configuration drift detected against hardened_aws.json.
                 </td>
               </tr>
             )}

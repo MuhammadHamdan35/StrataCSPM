@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, FileCode2, Search } from "lucide-react";
+import { Check, Copy, Search } from "lucide-react";
 import type { PolicyRule } from "../types";
-import { ServiceChip, SeverityBadge } from "./SeverityBadge";
+import { ServiceLabel, SeverityBadge } from "./SeverityBadge";
 import { RegoCodeView } from "./VisualCharts";
 
 interface PolicyEngineViewProps {
@@ -38,26 +38,24 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-      <div className="lg:col-span-4 panel-box overflow-hidden">
-        <div className="panel-header p-2.5 space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#16191F] dark:text-[#EEF2F6]">
-              Rego v1 Rules ({filtered.length})
-            </span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="lg:col-span-4 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] overflow-hidden">
+        <div className="p-3 border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] space-y-2">
+          <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+            Rego v1 Policy Checks ({filtered.length})
           </div>
           <div className="relative">
-            <Search size={12} className="absolute left-2.5 top-2 text-[#545B64]" />
+            <Search size={13} strokeWidth={1.5} className="absolute left-2.5 top-2.5 text-[#6B7280]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search rule, CIS, service..."
-              className="w-full h-7 pl-7 pr-2 text-[11.5px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#11161D] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6] focus:outline-none focus:border-[#0972D3]"
+              placeholder="Search rule, control, service..."
+              className="w-full h-8 pl-8 pr-2.5 text-[12px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] rounded-[6px] text-[#111827] dark:text-[#F3F4F6] focus:outline-none focus:border-[#0067B8]"
             />
           </div>
         </div>
-        <div className="divide-y divide-[#E2E6EB] dark:divide-[#243040]">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
           {filtered.map((p) => {
             const isActive = active?.rule_id === p.rule_id;
             return (
@@ -65,17 +63,17 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
                 key={p.rule_id}
                 type="button"
                 onClick={() => setSelectedId(p.rule_id)}
-                className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors border-l-2 ${
                   isActive
-                    ? "bg-[#EFF6FF] dark:bg-[#12243A] border-l-[3px] border-l-[#0972D3]"
-                    : "hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633] border-l-[3px] border-l-transparent"
+                    ? "border-l-[#0067B8] dark:border-l-[#3B82F6] bg-[#F8F9FA] dark:bg-[#1D2026]"
+                    : "border-l-transparent hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-semibold text-[#16191F] dark:text-[#EEF2F6] truncate">
+                  <div className="font-mono text-[11.5px] font-medium text-[#111827] dark:text-[#F3F4F6] truncate">
                     {p.rule_id}
                   </div>
-                  <div className="font-mono text-[10px] text-[#545B64] dark:text-[#9AA5B4] mt-0.5">
+                  <div className="font-mono text-[10.5px] text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">
                     {p.cis_control} · {p.nist_control}
                   </div>
                 </div>
@@ -86,24 +84,28 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
         </div>
       </div>
 
-      <div className="lg:col-span-8 panel-box overflow-hidden">
-        <div className="panel-header px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileCode2 size={14} className="text-[#0972D3] dark:text-[#539BF5] shrink-0" />
-            <span className="font-mono text-[11.5px] font-semibold text-[#16191F] dark:text-[#EEF2F6] truncate">
-              {active ? `policies/${active.filename}` : "No policy selected"}
-            </span>
+      <div className="lg:col-span-8 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-mono text-[12px] font-semibold text-[#111827] dark:text-[#F3F4F6] truncate">
+              {active ? `policies/${active.filename}` : "Select a policy"}
+            </div>
+            {active && (
+              <div className="text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF]">
+                {active.title}
+              </div>
+            )}
           </div>
           {active && (
             <div className="flex items-center gap-2">
-              <ServiceChip service={active.service} />
+              <ServiceLabel service={active.service} />
               <SeverityBadge severity={active.severity} />
               <button
                 type="button"
                 onClick={() => void copySource()}
-                className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[10.5px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] rounded-[2px]"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F3F4F6] dark:hover:bg-[#232730]"
               >
-                {copied ? <Check size={11} className="text-[#1E8E3E]" /> : <Copy size={11} />}
+                {copied ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
@@ -112,7 +114,7 @@ export function PolicyEngineView({ policies }: PolicyEngineViewProps) {
         {active ? (
           <RegoCodeView source={active.source_rego} />
         ) : (
-          <div className="p-8 text-[12px] text-[#545B64]">No matching rule.</div>
+          <div className="p-8 text-[12.5px] text-[#6B7280]">No matching policy.</div>
         )}
       </div>
     </div>

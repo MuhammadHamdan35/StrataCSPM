@@ -3,17 +3,12 @@ import {
   ArrowRight,
   Check,
   Copy,
-  Crown,
-  KeyRound,
   Maximize2,
-  ShieldCheck,
-  Target,
-  User,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import type { IamAttackPath } from "../types";
-import { SeverityBadge } from "./SeverityBadge";
+import { ExposureTag, SeverityBadge } from "./SeverityBadge";
 import { CodeDiffView } from "./VisualCharts";
 
 interface IamPathsViewProps {
@@ -23,7 +18,6 @@ interface IamPathsViewProps {
 export function IamPathsView({ paths }: IamPathsViewProps) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const [highlightChoke, setHighlightChoke] = useState(true);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
     paths[0]?.nodes[1]?.id ?? paths[0]?.nodes[0]?.id ?? null
@@ -31,29 +25,25 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
 
   if (paths.length === 0) {
     return (
-      <div className="panel-box p-12 text-center">
-        <div className="inline-flex h-10 w-10 items-center justify-center rounded-[3px] bg-[#ECFDF3] dark:bg-[#0D2818] text-[#1E8E3E] mb-3">
-          <ShieldCheck size={20} strokeWidth={1.6} />
+      <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] p-12 text-center">
+        <div className="text-[14px] font-semibold text-[#111827] dark:text-[#F3F4F6]">
+          No IAM privilege escalation paths detected
         </div>
-        <div className="text-[14px] font-semibold text-[#16191F] dark:text-[#EEF2F6]">
-          No IAM Privilege Escalation Paths Detected
-        </div>
-        <p className="text-[12px] text-[#545B64] dark:text-[#9AA5B4] mt-1 max-w-md mx-auto">
-          NetworkX directed graph traversal verified no reachable path from non-admin principals to full admin (*:*). Click Simulate Drift then Run Full Scan to generate live attack paths.
+        <p className="text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF] mt-1 max-w-md mx-auto">
+          NetworkX traversal confirmed no reachable chain from non-admin IAM principals to full account admin (*:*). Run Simulate Drift and Run Scan to inspect escalation paths.
         </p>
       </div>
     );
   }
 
   const path = paths[Math.min(activeIdx, paths.length - 1)];
-
-  const nodeW = 216;
-  const nodeH = 74;
-  const gapX = 112;
+  const nodeW = 212;
+  const nodeH = 68;
+  const gapX = 116;
   const padX = 44;
-  const padY = 58;
+  const padY = 56;
   const count = Math.max(path.nodes.length, 1);
-  const svgW = Math.max(740, padX * 2 + count * nodeW + (count - 1) * gapX);
+  const svgW = Math.max(720, padX * 2 + count * nodeW + (count - 1) * gapX);
   const svgH = nodeH + padY * 2;
   const nodeY = padY;
 
@@ -63,7 +53,8 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
     y: nodeY,
   }));
   const posById = new Map(positioned.map((n) => [n.id, n]));
-  const selectedNode = positioned.find((n) => n.id === selectedNodeId) ?? positioned[1] ?? positioned[0];
+  const selectedNode =
+    positioned.find((n) => n.id === selectedNodeId) ?? positioned[1] ?? positioned[0];
 
   const inbound = selectedNode ? path.edges.filter((e) => e.target === selectedNode.id) : [];
   const outbound = selectedNode ? path.edges.filter((e) => e.source === selectedNode.id) : [];
@@ -79,10 +70,9 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
   };
 
   return (
-    <div className="space-y-3">
-      {/* Path selector tabs */}
+    <div className="space-y-4">
       {paths.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {paths.map((p, idx) => (
             <button
               key={p.id}
@@ -91,92 +81,76 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
                 setActiveIdx(idx);
                 setSelectedNodeId(p.nodes[1]?.id ?? p.nodes[0]?.id ?? null);
               }}
-              className={`px-3 py-1.5 rounded-[2px] border font-mono text-[11px] transition-colors ${
+              className={`px-3 py-1.5 rounded-[6px] border font-mono text-[11.5px] transition-colors ${
                 idx === activeIdx
-                  ? "border-[#0972D3] bg-[#EFF6FF] dark:bg-[#12243A] text-[#0972D3] dark:text-[#539BF5] font-semibold"
-                  : "border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] text-[#545B64] dark:text-[#9AA5B4]"
+                  ? "border-[#0067B8] dark:border-[#3B82F6] bg-[#F8F9FA] dark:bg-[#1D2026] text-[#111827] dark:text-[#F3F4F6] font-medium"
+                  : "border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#6B7280] dark:text-[#9CA3AF]"
               }`}
             >
-              Path #{idx + 1} · {p.steps.length} hops
+              Path #{idx + 1} · {p.steps.length} steps
             </button>
           ))}
         </div>
       )}
 
-      <div className="panel-box overflow-hidden">
-        {/* Graph Toolbar */}
-        <div className="panel-header px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+      <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E5E7EB] dark:border-[#2A2E37] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <SeverityBadge severity={path.severity} />
-            <span className="text-[12.5px] font-semibold text-[#16191F] dark:text-[#EEF2F6] truncate">
+            <ExposureTag ruleId="iam_priv_escalation_passrole" />
+            <span className="text-[13px] font-medium text-[#111827] dark:text-[#F3F4F6] truncate">
               {path.title}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10.5px]">
+          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
             <button
               type="button"
-              onClick={() => setHighlightChoke((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-[2px] border ${
-                highlightChoke
-                  ? "border-[#91243E] bg-[#FDF2F4] dark:bg-[#31131C] text-[#91243E] dark:text-[#F87171]"
-                  : "border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] text-[#545B64]"
-              }`}
-            >
-              <Target size={11} />
-              Choke Point
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
-              className="h-6 w-6 flex items-center justify-center rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28]"
+              onClick={() => setZoom((z) => Math.max(0.65, +(z - 0.15).toFixed(2)))}
+              className="h-7 w-7 flex items-center justify-center rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
               title="Zoom Out"
             >
-              <ZoomOut size={12} />
+              <ZoomOut size={13} strokeWidth={1.5} />
             </button>
-            <span className="px-1.5 tabular-nums text-[#545B64] dark:text-[#9AA5B4]">
+            <span className="px-1.5 tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
-              className="h-6 w-6 flex items-center justify-center rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28]"
+              onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.15).toFixed(2)))}
+              className="h-7 w-7 flex items-center justify-center rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
               title="Zoom In"
             >
-              <ZoomIn size={12} />
+              <ZoomIn size={13} strokeWidth={1.5} />
             </button>
             <button
               type="button"
               onClick={() => setZoom(1)}
-              className="h-6 w-6 flex items-center justify-center rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28]"
+              className="h-7 w-7 flex items-center justify-center rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
               title="Reset Zoom"
             >
-              <Maximize2 size={11} />
+              <Maximize2 size={12} strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Zoomable Graph Canvas */}
-        <div className="bg-[#0F141A] border-b border-[#2B3647] overflow-auto">
+        {/* Calm Minimal Graph Surface */}
+        <div className="bg-[#FAFAFA] dark:bg-[#13151A] border-b border-[#E5E7EB] dark:border-[#2A2E37] overflow-auto">
           <div style={{ width: `${svgW * zoom}px`, height: `${svgH * zoom}px`, minWidth: "100%" }}>
             <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-full block">
               <defs>
-                <pattern id="enggrid" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E2733" strokeWidth="1" />
-                </pattern>
                 <marker
-                  id="redarrow"
+                  id="iam-arrow"
                   viewBox="0 0 10 10"
                   refX="8"
                   refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
+                  markerWidth="6"
+                  markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#F87171" />
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6B7280" />
                 </marker>
               </defs>
-              <rect width={svgW} height={svgH} fill="url(#enggrid)" />
 
               {path.edges.map((edge, idx) => {
                 const src = posById.get(edge.source);
@@ -188,32 +162,33 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
                 const y2 = tgt.y + nodeH / 2;
                 const midX = (x1 + x2) / 2;
                 const label =
-                  edge.permission.length > 18 ? edge.permission.slice(0, 17) + "…" : edge.permission;
-                const pillW = Math.max(92, label.length * 6.4 + 14);
+                  edge.permission.length > 20 ? edge.permission.slice(0, 19) + "…" : edge.permission;
+                const pillW = Math.max(96, label.length * 6.2 + 14);
                 return (
                   <g key={idx}>
-                    <path
-                      d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
-                      fill="none"
-                      stroke="#F87171"
-                      strokeWidth="1.75"
-                      markerEnd="url(#redarrow)"
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke="#9CA3AF"
+                      strokeWidth="1.25"
+                      markerEnd="url(#iam-arrow)"
                     />
                     <rect
                       x={midX - pillW / 2}
-                      y={y1 - 26}
+                      y={y1 - 24}
                       width={pillW}
-                      height={19}
-                      rx={2}
-                      fill="#31131C"
-                      stroke="#F87171"
+                      height={18}
+                      rx={3}
+                      className="fill-[#FFFFFF] dark:fill-[#1D2026] stroke-[#E5E7EB] dark:stroke-[#2A2E37]"
                       strokeWidth="1"
                     />
                     <text
                       x={midX}
-                      y={y1 - 13}
+                      y={y1 - 12}
                       textAnchor="middle"
-                      className="fill-[#FCA5A5] font-mono text-[9.5px] font-semibold"
+                      className="fill-[#374151] dark:fill-[#D1D5DB] font-mono text-[9.5px]"
                     >
                       {label}
                     </text>
@@ -224,22 +199,13 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
               {positioned.map((node, idx) => {
                 const isSelected = node.id === selectedNode?.id;
                 const isAdmin = node.kind === "privilege" || node.kind === "admin_role";
-                const isChoke = !isAdmin && idx === 1;
-                const stroke = isSelected
-                  ? "#539BF5"
-                  : highlightChoke && isChoke
-                  ? "#DD6B20"
-                  : isAdmin
-                  ? "#C92A2A"
-                  : "#3B4758";
-                const IconComp = isAdmin ? Crown : node.kind === "user" ? User : KeyRound;
-                const iconCol = isAdmin ? "#F87171" : isChoke ? "#FDBA74" : "#539BF5";
-                const kindLabel = isAdmin
+                const isPivot = !isAdmin && idx === 1;
+                const roleLabel = isAdmin
                   ? "ADMIN TARGET"
-                  : isChoke && highlightChoke
-                  ? "CHOKE POINT"
+                  : isPivot
+                  ? "PIVOT ROLE"
                   : node.kind === "user"
-                  ? "ENTRY USER"
+                  ? "PRINCIPAL"
                   : "IAM ROLE";
 
                 return (
@@ -252,23 +218,42 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
                     <rect
                       width={nodeW}
                       height={nodeH}
-                      rx={3}
-                      fill="#171E28"
-                      stroke={stroke}
-                      strokeWidth={isSelected || (highlightChoke && isChoke) ? "2" : "1.25"}
+                      rx={6}
+                      className={`fill-[#FFFFFF] dark:fill-[#16181D] ${
+                        isSelected
+                          ? "stroke-[#0067B8] dark:stroke-[#3B82F6]"
+                          : "stroke-[#D1D5DB] dark:stroke-[#2A2E37]"
+                      }`}
+                      strokeWidth={isSelected ? "1.5" : "1"}
                     />
-                    <rect x={10} y={12} width={26} height={26} rx={2} fill="#212B3A" />
-                    <foreignObject x={16} y={18} width={14} height={14}>
-                      <IconComp size={14} strokeWidth={1.75} style={{ color: iconCol }} />
-                    </foreignObject>
-                    <text x={44} y={22} className="fill-[#9AA5B4] font-mono text-[9px] font-semibold">
-                      {kindLabel}
+                    <rect
+                      x={0}
+                      y={0}
+                      width={3}
+                      height={nodeH}
+                      rx={1}
+                      fill={isAdmin ? "#B91C1C" : isPivot ? "#C2410C" : "#6B7280"}
+                    />
+                    <text
+                      x={14}
+                      y={21}
+                      className="fill-[#6B7280] dark:fill-[#9CA3AF] font-mono text-[9px] font-medium tracking-[0.05em]"
+                    >
+                      {roleLabel}
                     </text>
-                    <text x={44} y={38} className="fill-[#EEF2F6] font-mono text-[11px] font-semibold">
-                      {node.label.length > 22 ? node.label.slice(0, 21) + "…" : node.label}
+                    <text
+                      x={14}
+                      y={38}
+                      className="fill-[#111827] dark:fill-[#F3F4F6] font-mono text-[11px] font-semibold"
+                    >
+                      {node.label.length > 26 ? node.label.slice(0, 25) + "…" : node.label}
                     </text>
-                    <text x={10} y={60} className="fill-[#6E7681] font-mono text-[9.5px]">
-                      {node.id.length > 32 ? node.id.slice(0, 31) + "…" : node.id}
+                    <text
+                      x={14}
+                      y={55}
+                      className="fill-[#6B7280] dark:fill-[#9CA3AF] font-mono text-[9.5px]"
+                    >
+                      {node.id.length > 29 ? node.id.slice(0, 28) + "…" : node.id}
                     </text>
                   </g>
                 );
@@ -277,79 +262,79 @@ export function IamPathsView({ paths }: IamPathsViewProps) {
           </div>
         </div>
 
-        {/* Bottom Details Grid */}
-        <div className="p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          <div className="lg:col-span-5 space-y-3">
+        {/* Detail & Remediation Panel */}
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 space-y-4">
             {selectedNode && (
-              <div className="border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px] bg-[#F8FAFC] dark:bg-[#131922] p-3 text-[11.5px] space-y-1.5">
-                <div className="font-mono text-[10px] font-semibold uppercase text-[#0972D3] dark:text-[#539BF5]">
-                  Selected Node Inspector
+              <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] p-3.5 text-[12px] space-y-1.5">
+                <div className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                  Selected Node
                 </div>
-                <div className="font-mono font-semibold text-[#16191F] dark:text-[#EEF2F6]">
+                <div className="font-mono font-semibold text-[#111827] dark:text-[#F3F4F6]">
                   {selectedNode.label}
                 </div>
-                <div className="font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4] break-all">
+                <div className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] break-all">
                   {selectedNode.id}
                 </div>
-                <div className="pt-1.5 border-t border-[#CFD6DE] dark:border-[#2B3647] font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4]">
+                <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#2A2E37] font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
                   Inbound: {inbound.length} · Outbound: {outbound.length}
                 </div>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase text-[#545B64] dark:text-[#9AA5B4]">
-                Step-by-Step Chain
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                Escalation Chain
               </div>
               {path.steps.map((s, i) => (
                 <div
                   key={i}
-                  className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px] bg-[#F4F6F8] dark:bg-[#131922] font-mono text-[10.5px]"
+                  className="flex flex-wrap items-center gap-1.5 px-3 py-2 border border-[#E5E7EB] dark:border-[#2A2E37] rounded-[6px] bg-[#FFFFFF] dark:bg-[#16181D] font-mono text-[11px]"
                 >
-                  <span className="text-[#545B64] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="text-[#16191F] dark:text-[#EEF2F6]">{s.principal}</span>
-                  <ArrowRight size={11} className="text-[#545B64]" />
-                  <span className="text-[#91243E] dark:text-[#F87171] font-semibold">{s.permission}</span>
-                  <ArrowRight size={11} className="text-[#545B64]" />
-                  <span className="text-[#16191F] dark:text-[#EEF2F6]">{s.target}</span>
+                  <span className="text-[#6B7280] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-[#111827] dark:text-[#F3F4F6]">{s.principal}</span>
+                  <ArrowRight size={11} className="text-[#6B7280]" />
+                  <span className="text-[#B91C1C] dark:text-[#F87171]">{s.permission}</span>
+                  <ArrowRight size={11} className="text-[#6B7280]" />
+                  <span className="text-[#111827] dark:text-[#F3F4F6]">{s.target}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-7 space-y-3">
-            <div className="space-y-1">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold uppercase text-[#545B64] dark:text-[#9AA5B4]">
-                  Terraform Remediation Diff
+                <span className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                  Terraform HCL Remediation
                 </span>
                 <button
                   type="button"
                   onClick={() => void copyText("hcl", path.remediation_hcl)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-mono border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px]"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
                 >
-                  {copiedKey === "hcl" ? <Check size={11} className="text-[#1E8E3E]" /> : <Copy size={11} />}
-                  {copiedKey === "hcl" ? "Copied" : "Copy"}
+                  {copiedKey === "hcl" ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
+                  {copiedKey === "hcl" ? "Copied" : "Copy HCL"}
                 </button>
               </div>
               <CodeDiffView content={path.remediation_hcl} />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold uppercase text-[#545B64] dark:text-[#9AA5B4]">
+                <span className="text-[10.5px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
                   AWS CLI Mitigation
                 </span>
                 <button
                   type="button"
                   onClick={() => void copyText("cli", path.remediation_cli)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-mono border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px]"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
                 >
-                  {copiedKey === "cli" ? <Check size={11} className="text-[#1E8E3E]" /> : <Copy size={11} />}
-                  {copiedKey === "cli" ? "Copied" : "Copy"}
+                  {copiedKey === "cli" ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
+                  {copiedKey === "cli" ? "Copied" : "Copy CLI"}
                 </button>
               </div>
-              <pre className="p-2.5 rounded-[2px] border border-[#2B3647] bg-[#0F141A] font-mono text-[11px] whitespace-pre-wrap break-all text-[#E6EDF3]">
+              <pre className="p-3 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#111315] font-mono text-[11.5px] whitespace-pre-wrap break-all text-[#111827] dark:text-[#E5E7EB]">
                 {path.remediation_cli}
               </pre>
             </div>

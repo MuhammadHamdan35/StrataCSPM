@@ -26,6 +26,11 @@ BANNED_PATTERNS = [
     ("animate-ping", re.compile(r"animate-ping")),
     ("bg-gradient-", re.compile(r"bg-gradient-")),
     ("backdrop-blur", re.compile(r"backdrop-blur")),
+    ("CVSS", re.compile(r"CVSS", re.IGNORECASE)),
+    ("Nessus", re.compile(r"Nessus", re.IGNORECASE)),
+    ("Greenbone", re.compile(r"Greenbone", re.IGNORECASE)),
+    ("OpenVAS", re.compile(r"OpenVAS", re.IGNORECASE)),
+    ("Vulnerabilities", re.compile(r"Vulnerabilities", re.IGNORECASE)),
 ]
 
 EMOJI_PATTERN = re.compile(

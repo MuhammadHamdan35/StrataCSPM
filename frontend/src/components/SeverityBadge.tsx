@@ -1,161 +1,76 @@
 import { Database, KeyRound, Lock, ScrollText, Server, Shield } from "lucide-react";
 import type { Severity } from "../types";
 
-export const CVSS_SCORE: Record<Severity, number> = {
-  CRITICAL: 9.5,
-  HIGH: 7.8,
-  MEDIUM: 5.3,
-  LOW: 3.1,
-};
-
-export const SEVERITY_COLORS: Record<
+export const SEVERITY_META: Record<
   Severity,
-  { hex: string; softBg: string; border: string; text: string; darkBg: string; darkText: string }
+  { text: string; darkText: string; bar: string }
 > = {
   CRITICAL: {
-    hex: "#91243E",
-    softBg: "#FDF2F4",
-    border: "#91243E",
-    text: "#91243E",
-    darkBg: "#31131C",
-    darkText: "#F87171",
+    text: "text-[#B91C1C]",
+    darkText: "dark:text-[#F87171]",
+    bar: "#B91C1C",
   },
   HIGH: {
-    hex: "#DD6B20",
-    softBg: "#FFF7ED",
-    border: "#DD6B20",
-    text: "#B45309",
-    darkBg: "#2E1A0E",
-    darkText: "#FDBA74",
+    text: "text-[#C2410C]",
+    darkText: "dark:text-[#FB923C]",
+    bar: "#C2410C",
   },
   MEDIUM: {
-    hex: "#D4A017",
-    softBg: "#FEFCE8",
-    border: "#D4A017",
-    text: "#854D0E",
-    darkBg: "#2C240F",
-    darkText: "#FDE047",
+    text: "text-[#A16207]",
+    darkText: "dark:text-[#FACC15]",
+    bar: "#A16207",
   },
   LOW: {
-    hex: "#0972D3",
-    softBg: "#EFF6FF",
-    border: "#0972D3",
-    text: "#0972D3",
-    darkBg: "#12243A",
-    darkText: "#7CC4FA",
+    text: "text-[#4B5563]",
+    darkText: "dark:text-[#9CA3AF]",
+    bar: "#6B7280",
   },
 };
 
+export function getExposureTag(ruleId: string, isDrift = false): string {
+  switch (ruleId) {
+    case "sg_open_ssh_rdp":
+      return "INTERNET-EXPOSED";
+    case "s3_public_access":
+      return "PUBLIC-EXPOSURE";
+    case "iam_wildcard_admin":
+    case "iam_priv_escalation_passrole":
+      return "PRIV-ESCALATION";
+    case "s3_encryption":
+    case "ebs_default_encryption":
+    case "kms_key_rotation":
+      return "DATA-UNENCRYPTED";
+    case "cloudtrail_logging_enabled":
+      return "LOGGING-DISABLED";
+    default:
+      return isDrift ? "CONFIG-DRIFT" : "POLICY-VIOLATION";
+  }
+}
+
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  const c = SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.LOW;
+  const m = SEVERITY_META[severity] ?? SEVERITY_META.LOW;
   return (
     <span
-      className="inline-flex items-center font-mono text-[10px] font-semibold uppercase tracking-[0.04em] px-1.5 py-0.5 rounded-[2px] text-[#FFFFFF] leading-none whitespace-nowrap"
-      style={{ backgroundColor: c.hex }}
+      className={`inline-flex items-center font-mono text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] leading-tight whitespace-nowrap ${m.text} ${m.darkText}`}
+      style={{ borderLeftWidth: "2px", borderLeftColor: m.bar }}
     >
       {severity}
     </span>
   );
 }
 
-export function CvssMeter({ severity }: { severity: Severity }) {
-  const score = CVSS_SCORE[severity] ?? 3.1;
-  const c = SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.LOW;
-  const pct = (score / 10) * 100;
-  return (
-    <div className="inline-flex items-center gap-2 whitespace-nowrap min-w-[118px]">
-      <span
-        className="font-mono text-[11px] font-semibold tabular-nums w-7 text-right"
-        style={{ color: c.hex }}
-      >
-        {score.toFixed(1)}
-      </span>
-      <div className="w-16 h-3 bg-[#E9ECEF] dark:bg-[#263142] border border-[#CFD6DE] dark:border-[#334155] rounded-[2px] overflow-hidden relative">
-        <div
-          className="h-full transition-all duration-200"
-          style={{ width: `${pct}%`, backgroundColor: c.hex }}
-        />
-      </div>
-      <span className="font-mono text-[10px] uppercase text-[#545B64] dark:text-[#9AA5B4]">
-        {severity.slice(0, 4)}
-      </span>
-    </div>
-  );
-}
-
-export function NessusSeverityBar({
-  critical,
-  high,
-  medium,
-  low,
-  clean = 0,
-  onClickSeverity,
-  compact = false,
+export function ExposureTag({
+  ruleId,
+  isDrift = false,
 }: {
-  critical: number;
-  high: number;
-  medium: number;
-  low: number;
-  clean?: number;
-  onClickSeverity?: (sev: Severity) => void;
-  compact?: boolean;
+  ruleId: string;
+  isDrift?: boolean;
 }) {
-  const items: Array<{ key: Severity | "PASS"; count: number; color: string; label: string }> = [
-    { key: "CRITICAL", count: critical, color: "#91243E", label: "Critical" },
-    { key: "HIGH", count: high, color: "#DD6B20", label: "High" },
-    { key: "MEDIUM", count: medium, color: "#D4A017", label: "Medium" },
-    { key: "LOW", count: low, color: "#0972D3", label: "Low" },
-  ];
-  const totalIssues = critical + high + medium + low;
-  if (totalIssues === 0 && clean > 0) {
-    items.push({ key: "PASS", count: clean, color: "#1E8E3E", label: "Pass" });
-  }
-  const sum = items.reduce((acc, i) => acc + i.count, 0);
-
-  if (sum === 0) {
-    return (
-      <div
-        className={`${
-          compact ? "h-4" : "h-5"
-        } w-full bg-[#1E8E3E] rounded-[2px] flex items-center justify-center font-mono text-[10px] font-semibold text-[#FFFFFF]`}
-      >
-        CLEAN
-      </div>
-    );
-  }
-
+  const label = getExposureTag(ruleId, isDrift);
   return (
-    <div
-      className={`${
-        compact ? "h-4" : "h-5"
-      } w-full flex rounded-[2px] overflow-hidden border border-black/10 dark:border-white/10`}
-    >
-      {items.map((item) => {
-        if (item.count === 0) return null;
-        const pct = (item.count / sum) * 100;
-        const clickable = onClickSeverity && item.key !== "PASS";
-        return (
-          <button
-            key={item.key}
-            type="button"
-            disabled={!clickable}
-            onClick={(e) => {
-              if (clickable && item.key !== "PASS") {
-                e.stopPropagation();
-                onClickSeverity(item.key);
-              }
-            }}
-            title={`${item.label}: ${item.count}`}
-            style={{ width: `${Math.max(pct, 10)}%`, backgroundColor: item.color }}
-            className={`h-full flex items-center justify-center font-mono text-[10px] font-semibold text-[#FFFFFF] tabular-nums leading-none border-r border-white/25 last:border-r-0 ${
-              clickable ? "hover:opacity-85 cursor-pointer" : "cursor-default"
-            }`}
-          >
-            {item.count}
-          </button>
-        );
-      })}
-    </div>
+    <span className="inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.03em] px-1.5 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#374151] dark:text-[#D1D5DB] leading-tight whitespace-nowrap">
+      {label}
+    </span>
   );
 }
 
@@ -163,14 +78,85 @@ export function StatusTag({ status }: { status: "PASS" | "FAIL" }) {
   const isPass = status === "PASS";
   return (
     <span
-      className={`inline-flex items-center font-mono text-[10px] font-semibold uppercase tracking-[0.04em] px-1.5 py-0.5 rounded-[2px] border leading-none whitespace-nowrap ${
+      className={`inline-flex items-center font-mono text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] leading-tight whitespace-nowrap ${
         isPass
-          ? "text-[#1E8E3E] border-[#1E8E3E]/40 bg-[#ECFDF3] dark:text-[#4ADE80] dark:border-[#4ADE80]/35 dark:bg-[#0D2818]"
-          : "text-[#91243E] border-[#91243E]/40 bg-[#FDF2F4] dark:text-[#F87171] dark:border-[#F87171]/35 dark:bg-[#31131C]"
+          ? "text-[#15803D] dark:text-[#4ADE80]"
+          : "text-[#B91C1C] dark:text-[#F87171]"
       }`}
+      style={{
+        borderLeftWidth: "2px",
+        borderLeftColor: isPass ? "#15803D" : "#B91C1C",
+      }}
     >
-      {isPass ? "PASSED" : "FAILED"}
+      {isPass ? "PASS" : "FAIL"}
     </span>
+  );
+}
+
+export function ResourceSeverityBar({
+  critical,
+  high,
+  medium,
+  low,
+  onClickSeverity,
+}: {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  onClickSeverity?: (sev: Severity) => void;
+}) {
+  const segments: Array<{ key: Severity; count: number; color: string }> = [
+    { key: "CRITICAL", count: critical, color: "#B91C1C" },
+    { key: "HIGH", count: high, color: "#C2410C" },
+    { key: "MEDIUM", count: medium, color: "#A16207" },
+    { key: "LOW", count: low, color: "#6B7280" },
+  ];
+  const total = critical + high + medium + low;
+
+  if (total === 0) {
+    return (
+      <div className="flex items-center gap-2 min-w-[140px]">
+        <div className="flex-1 h-[6px] rounded-[2px] bg-[#E5E7EB] dark:bg-[#2A2E37] overflow-hidden">
+          <div className="h-full w-full bg-[#15803D]" />
+        </div>
+        <span className="font-mono text-[10.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums w-5 text-right">
+          0
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 min-w-[140px]">
+      <div className="flex-1 h-[6px] rounded-[2px] bg-[#E5E7EB] dark:bg-[#2A2E37] overflow-hidden flex">
+        {segments.map((seg) => {
+          if (seg.count === 0) return null;
+          const pct = (seg.count / total) * 100;
+          return (
+            <button
+              key={seg.key}
+              type="button"
+              disabled={!onClickSeverity}
+              onClick={(e) => {
+                if (onClickSeverity) {
+                  e.stopPropagation();
+                  onClickSeverity(seg.key);
+                }
+              }}
+              title={`${seg.key}: ${seg.count}`}
+              style={{ width: `${pct}%`, backgroundColor: seg.color }}
+              className={`h-full border-r border-white/40 dark:border-[#16181D] last:border-r-0 ${
+                onClickSeverity ? "cursor-pointer hover:opacity-80" : "cursor-default"
+              }`}
+            />
+          );
+        })}
+      </div>
+      <span className="font-mono text-[10.5px] text-[#111827] dark:text-[#F3F4F6] tabular-nums w-5 text-right">
+        {total}
+      </span>
+    </div>
   );
 }
 
@@ -182,13 +168,13 @@ const SERVICE_META: Record<string, { label: string; icon: typeof Shield }> = {
   cloudtrail: { label: "CloudTrail", icon: ScrollText },
 };
 
-export function ServiceChip({ service }: { service: string }) {
+export function ServiceLabel({ service }: { service: string }) {
   const key = service.toLowerCase();
   const meta = SERVICE_META[key] ?? { label: service.toUpperCase(), icon: Shield };
   const Icon = meta.icon;
   return (
-    <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-medium px-1.5 py-0.5 rounded-[2px] bg-[#F4F6F8] dark:bg-[#1D2633] text-[#16191F] dark:text-[#EEF2F6] border border-[#CFD6DE] dark:border-[#2B3647] whitespace-nowrap">
-      <Icon size={11} strokeWidth={1.6} className="text-[#545B64] dark:text-[#9AA5B4]" />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#374151] dark:text-[#D1D5DB] whitespace-nowrap">
+      <Icon size={14} strokeWidth={1.5} className="text-[#6B7280] dark:text-[#9CA3AF]" />
       {meta.label}
     </span>
   );

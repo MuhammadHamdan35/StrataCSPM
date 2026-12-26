@@ -1,24 +1,39 @@
-import { useState } from "react";
-import { Check, Copy, PanelBottom, PanelRight, Terminal, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, X } from "lucide-react";
 import type { DrawerItem } from "../types";
-import { CvssMeter, ServiceChip, SeverityBadge } from "./SeverityBadge";
+import { ExposureTag, ServiceLabel, SeverityBadge } from "./SeverityBadge";
 import { CodeDiffView } from "./VisualCharts";
 
-export type DockMode = "right" | "bottom" | "closed";
-
-interface SplitInspectorProps {
+interface InspectionDrawerProps {
   item: DrawerItem | null;
-  dock: DockMode;
-  onChangeDock: (mode: DockMode) => void;
+  onClose: () => void;
 }
 
-export function SplitInspector({ item, dock, onChangeDock }: SplitInspectorProps) {
-  const [tab, setTab] = useState<"summary" | "remediation" | "compliance">("summary");
+export function InspectionDrawer({ item, onClose }: InspectionDrawerProps) {
+  const [tab, setTab] = useState<"overview" | "remediation" | "compliance">("overview");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  if (dock === "closed") return null;
+  useEffect(() => {
+    if (!item) return;
+    setTab("overview");
+  }, [item]);
 
-  const isBottom = dock === "bottom";
+  useEffect(() => {
+    if (!item) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [item, onClose]);
+
+  if (!item) return null;
+
+  const isFinding = item.kind === "finding";
+  const d = item.data;
+  const title = isFinding
+    ? item.data.title
+    : `Configuration drift on ${item.data.attribute}`;
 
   const copyText = async (key: string, text: string) => {
     try {
@@ -31,208 +46,197 @@ export function SplitInspector({ item, dock, onChangeDock }: SplitInspectorProps
   };
 
   return (
-    <aside
-      className={`${
-        isBottom
-          ? "h-[280px] w-full border-t"
-          : "w-[440px] max-w-[44vw] h-full border-l shrink-0"
-      } border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] flex flex-col overflow-hidden`}
-    >
-      {/* Inspector Header with Dock Switcher */}
-      <div className="h-9 px-3 bg-[#F4F6F8] dark:bg-[#1D2633] border-b border-[#CFD6DE] dark:border-[#2B3647] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {item ? (
+    <>
+      <div
+        className="fixed inset-0 z-30 bg-black/15 dark:bg-black/45"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[480px] border-l border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] flex flex-col">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#2A2E37] space-y-3 shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <SeverityBadge severity={d.severity} />
+              <ExposureTag ruleId={d.rule_id} isDrift={!isFinding} />
+              <ServiceLabel service={d.service} />
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-7 w-7 flex items-center justify-center rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
+              aria-label="Close inspection blade"
+            >
+              <X size={15} strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <div>
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-[#F3F4F6] leading-snug">
+              {title}
+            </h2>
+            <div className="mt-2 flex items-center gap-2">
+              <code className="flex-1 font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate">
+                {d.resource_arn}
+              </code>
+              <button
+                type="button"
+                onClick={() => void copyText("arn", d.resource_arn)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] shrink-0"
+              >
+                {copiedKey === "arn" ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
+                {copiedKey === "arn" ? "Copied" : "Copy ARN"}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Underline Tabs */}
+        <div className="px-5 border-b border-[#E5E7EB] dark:border-[#2A2E37] flex items-center gap-5 text-[12.5px] shrink-0">
+          {[
+            { id: "overview", label: "Overview & Proof" },
+            { id: "remediation", label: "Remediation" },
+            { id: "compliance", label: "Compliance" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`py-2.5 font-medium border-b-2 transition-colors ${
+                tab === t.id
+                  ? "border-[#0067B8] dark:border-[#3B82F6] text-[#111827] dark:text-[#F3F4F6]"
+                  : "border-transparent text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {tab === "overview" && (
             <>
-              <SeverityBadge severity={item.data.severity} />
-              <span className="font-mono text-[11px] font-semibold text-[#16191F] dark:text-[#EEF2F6] truncate">
-                {item.data.rule_id}
-              </span>
+              {isFinding && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                    Policy Check Detail
+                  </div>
+                  <p className="text-[13px] text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
+                    {item.data.message}
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                  Expected Baseline vs. Live State
+                </div>
+                <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] divide-y divide-[#E5E7EB] dark:divide-[#2A2E37] font-mono text-[11.5px]">
+                  <div className="p-3 bg-[#F8F9FA] dark:bg-[#1D2026]">
+                    <div className="text-[10px] uppercase tracking-[0.05em] text-[#15803D] dark:text-[#4ADE80] mb-1">
+                      Expected
+                    </div>
+                    <div className="text-[#111827] dark:text-[#F3F4F6] break-all">
+                      {d.expected_value}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-[#FFFFFF] dark:bg-[#16181D]">
+                    <div className="text-[10px] uppercase tracking-[0.05em] text-[#B91C1C] dark:text-[#F87171] mb-1">
+                      Live State
+                    </div>
+                    <div className="text-[#111827] dark:text-[#F3F4F6] break-all">
+                      {d.live_value}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] divide-y divide-[#E5E7EB] dark:divide-[#2A2E37] text-[12.5px]">
+                <div className="px-3.5 py-2.5 flex items-center justify-between gap-4">
+                  <span className="text-[#6B7280] dark:text-[#9CA3AF]">Cloud Resource</span>
+                  <span className="font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6]">
+                    {d.resource_id}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2.5 flex items-center justify-between gap-4">
+                  <span className="text-[#6B7280] dark:text-[#9CA3AF]">Policy Rule ID</span>
+                  <span className="font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6]">
+                    {d.rule_id}
+                  </span>
+                </div>
+                <div className="px-3.5 py-2.5 flex items-center justify-between gap-4">
+                  <span className="text-[#6B7280] dark:text-[#9CA3AF]">Detection Source</span>
+                  <span className="font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6]">
+                    {isFinding ? item.data.source : "LIVE_DRIFT_DETECTOR"}
+                  </span>
+                </div>
+              </div>
             </>
-          ) : (
-            <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-              Inspector Split Panel
-            </span>
+          )}
+
+          {tab === "remediation" && (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                    Terraform HCL Patch
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyText("hcl", d.remediation_hcl)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
+                  >
+                    {copiedKey === "hcl" ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
+                    {copiedKey === "hcl" ? "Copied" : "Copy HCL"}
+                  </button>
+                </div>
+                <CodeDiffView content={d.remediation_hcl} />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+                    AWS CLI Command
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyText("cli", d.remediation_cli)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-[4px] border border-[#E5E7EB] dark:border-[#2A2E37] text-[#374151] dark:text-[#D1D5DB] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026]"
+                  >
+                    {copiedKey === "cli" ? <Check size={12} /> : <Copy size={12} strokeWidth={1.5} />}
+                    {copiedKey === "cli" ? "Copied" : "Copy CLI"}
+                  </button>
+                </div>
+                <pre className="p-3 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#111315] font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-[#111827] dark:text-[#E5E7EB]">
+                  {d.remediation_cli}
+                </pre>
+              </div>
+            </>
+          )}
+
+          {tab === "compliance" && (
+            <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] divide-y divide-[#E5E7EB] dark:divide-[#2A2E37] text-[12.5px]">
+              {[
+                ["CIS AWS Benchmark v3.0", d.cis_control],
+                ["NIST SP 800-53 Rev. 5", d.nist_control],
+                ["Exposure Category", isFinding ? d.rule_id : "configuration-drift"],
+                ["Policy Rule ID", d.rule_id],
+                ["Service", d.service.toUpperCase()],
+                ["Resource ID", d.resource_id],
+              ].map(([label, val]) => (
+                <div key={label} className="px-4 py-3 flex items-center justify-between gap-4">
+                  <span className="text-[#6B7280] dark:text-[#9CA3AF]">{label}</span>
+                  <span className="font-mono text-[11.5px] font-medium text-[#111827] dark:text-[#F3F4F6]">
+                    {val}
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => onChangeDock("right")}
-            title="Dock Right"
-            className={`h-6 w-6 flex items-center justify-center rounded-[2px] border ${
-              dock === "right"
-                ? "border-[#0972D3] bg-[#EFF6FF] dark:bg-[#12243A] text-[#0972D3] dark:text-[#539BF5]"
-                : "border-[#CFD6DE] dark:border-[#2B3647] text-[#545B64] dark:text-[#9AA5B4]"
-            }`}
-          >
-            <PanelRight size={13} strokeWidth={1.6} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeDock("bottom")}
-            title="Dock Bottom"
-            className={`h-6 w-6 flex items-center justify-center rounded-[2px] border ${
-              dock === "bottom"
-                ? "border-[#0972D3] bg-[#EFF6FF] dark:bg-[#12243A] text-[#0972D3] dark:text-[#539BF5]"
-                : "border-[#CFD6DE] dark:border-[#2B3647] text-[#545B64] dark:text-[#9AA5B4]"
-            }`}
-          >
-            <PanelBottom size={13} strokeWidth={1.6} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeDock("closed")}
-            title="Close Split Panel"
-            className="h-6 w-6 flex items-center justify-center rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] text-[#545B64] dark:text-[#9AA5B4] hover:text-[#16191F] dark:hover:text-[#EEF2F6]"
-          >
-            <X size={13} strokeWidth={1.6} />
-          </button>
-        </div>
-      </div>
-
-      {!item ? (
-        <div className="flex-1 flex items-center justify-center p-6 text-center text-[12px] text-[#545B64] dark:text-[#9AA5B4]">
-          Select any finding, asset, or drift record to inspect Nessus-style proof output, HCL remediation diff, and compliance metadata.
-        </div>
-      ) : (
-        <>
-          {/* Plugin Tabs */}
-          <div className="px-3 border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] flex items-center gap-4 text-[11.5px] shrink-0">
-            {[
-              { id: "summary", label: "Summary & Proof" },
-              { id: "remediation", label: "Remediation" },
-              { id: "compliance", label: "Compliance" },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id as typeof tab)}
-                className={`py-2 font-medium border-b-2 transition-colors ${
-                  tab === t.id
-                    ? "border-[#0972D3] text-[#0972D3] dark:border-[#539BF5] dark:text-[#539BF5]"
-                    : "border-transparent text-[#545B64] dark:text-[#9AA5B4] hover:text-[#16191F] dark:hover:text-[#EEF2F6]"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab Content */}
-          <div className={`flex-1 overflow-y-auto p-3.5 ${isBottom ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : "space-y-3.5"}`}>
-            {tab === "summary" && (
-              <>
-                <div className="space-y-2">
-                  <div className="text-[13.5px] font-semibold text-[#16191F] dark:text-[#EEF2F6] leading-snug">
-                    {item.kind === "finding"
-                      ? item.data.title
-                      : `Drift: ${item.data.attribute} on ${item.data.resource_id}`}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CvssMeter severity={item.data.severity} />
-                    <ServiceChip service={item.data.service} />
-                  </div>
-                  {item.kind === "finding" && (
-                    <p className="text-[12px] text-[#545B64] dark:text-[#9AA5B4] leading-relaxed">
-                      {item.data.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4] mb-1">
-                      Plugin Proof / Output (Expected vs. Live)
-                    </div>
-                    <div className="border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px] divide-y divide-[#CFD6DE] dark:divide-[#2B3647] font-mono text-[11px]">
-                      <div className="px-2.5 py-2 bg-[#ECFDF3] dark:bg-[#0D2818]">
-                        <span className="text-[#1E8E3E] dark:text-[#4ADE80] font-semibold mr-2">EXPECTED</span>
-                        <span className="text-[#16191F] dark:text-[#EEF2F6] break-all">
-                          {item.data.expected_value}
-                        </span>
-                      </div>
-                      <div className="px-2.5 py-2 bg-[#FDF2F4] dark:bg-[#31131C]">
-                        <span className="text-[#91243E] dark:text-[#F87171] font-semibold mr-2">LIVE    </span>
-                        <span className="text-[#16191F] dark:text-[#EEF2F6] break-all">
-                          {item.data.live_value}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4] mb-1">
-                      Resource ARN
-                    </div>
-                    <div className="px-2.5 py-1.5 border border-[#CFD6DE] dark:border-[#2B3647] bg-[#F4F6F8] dark:bg-[#11161D] rounded-[2px] font-mono text-[11px] break-all text-[#16191F] dark:text-[#EEF2F6]">
-                      {item.data.resource_arn}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {tab === "remediation" && (
-              <>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-                      Deterministic Terraform HCL Diff
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void copyText("hcl", item.data.remediation_hcl)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-mono border border-[#CFD6DE] dark:border-[#2B3647] bg-[#F4F6F8] dark:bg-[#1D2633] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6] hover:border-[#0972D3]"
-                    >
-                      {copiedKey === "hcl" ? <Check size={11} className="text-[#1E8E3E]" /> : <Copy size={11} />}
-                      {copiedKey === "hcl" ? "Copied" : "Copy"}
-                    </button>
-                  </div>
-                  <CodeDiffView content={item.data.remediation_hcl} />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-                      <Terminal size={11} />
-                      AWS CLI Mitigation
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void copyText("cli", item.data.remediation_cli)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-mono border border-[#CFD6DE] dark:border-[#2B3647] bg-[#F4F6F8] dark:bg-[#1D2633] rounded-[2px] text-[#16191F] dark:text-[#EEF2F6] hover:border-[#0972D3]"
-                    >
-                      {copiedKey === "cli" ? <Check size={11} className="text-[#1E8E3E]" /> : <Copy size={11} />}
-                      {copiedKey === "cli" ? "Copied" : "Copy"}
-                    </button>
-                  </div>
-                  <pre className="p-2.5 rounded-[2px] border border-[#2B3647] bg-[#0F141A] font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all text-[#E6EDF3]">
-                    {item.data.remediation_cli}
-                  </pre>
-                </div>
-              </>
-            )}
-
-            {tab === "compliance" && (
-              <div className="col-span-2 border border-[#CFD6DE] dark:border-[#2B3647] rounded-[2px] divide-y divide-[#CFD6DE] dark:divide-[#2B3647] text-[12px]">
-                {[
-                  ["Rule Identifier", item.data.rule_id],
-                  ["CIS AWS v3.0", item.data.cis_control],
-                  ["NIST 800-53 Rev 5", item.data.nist_control],
-                  ["AWS Service", item.data.service.toUpperCase()],
-                  ["Resource ID", item.data.resource_id],
-                  ["Detection Source", item.kind === "finding" ? item.data.source : "LIVE_DRIFT_ENGINE"],
-                ].map(([k, v]) => (
-                  <div key={k} className="px-3 py-2 flex items-center justify-between gap-4">
-                    <span className="text-[#545B64] dark:text-[#9AA5B4]">{k}</span>
-                    <span className="font-mono font-medium text-[#16191F] dark:text-[#EEF2F6]">{v}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -1,63 +1,66 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, BarChart3, ChevronDown, ChevronUp, Filter, GitBranch, X } from "lucide-react";
+import { Download, Play, RotateCcw, AlertTriangle, ArrowRight } from "lucide-react";
 import type {
   ComplianceSummary,
   DrawerItem,
   DriftRecord,
   FindingRecord,
-  HealthResponse,
   IamAttackPath,
   ScanSummary,
   Severity,
   ViewId,
 } from "../types";
-import { CvssMeter, NessusSeverityBar, ServiceChip, SeverityBadge, StatusTag } from "./SeverityBadge";
-import { ScanTimelineChart, ServiceRiskBarChart, SeverityDonutChart } from "./VisualCharts";
+import {
+  ExposureTag,
+  ResourceSeverityBar,
+  ServiceLabel,
+  SeverityBadge,
+  StatusTag,
+} from "./SeverityBadge";
+import { PostureBreakdownBar } from "./VisualCharts";
 
 interface PostureOverviewProps {
-  health: HealthResponse | null;
   scan: ScanSummary | null;
-  scans: ScanSummary[];
   findings: FindingRecord[];
   drifts: DriftRecord[];
   iamPaths: IamAttackPath[];
   compliance: ComplianceSummary | null;
-  selectedItem: DrawerItem | null;
+  busyAction: string | null;
+  onResetSeed: () => void;
+  onSimulateDrift: () => void;
+  onRunScan: () => void;
+  onExportSarif: () => void;
   onSelectItem: (item: DrawerItem) => void;
-  onSelectScan: (scanId: number) => void;
   onNavigate: (view: ViewId) => void;
 }
 
 export function PostureOverview({
-  health,
   scan,
-  scans,
   findings,
   drifts,
   iamPaths,
   compliance,
-  selectedItem,
+  busyAction,
+  onResetSeed,
+  onSimulateDrift,
+  onRunScan,
+  onExportSarif,
   onSelectItem,
-  onSelectScan,
   onNavigate,
 }: PostureOverviewProps) {
-  const [chartsVisible, setChartsVisible] = useState(true);
-  const [activeTab, setActiveTab] = useState<"assets" | "vulns" | "controls">("assets");
+  const [activeTab, setActiveTab] = useState<"resources" | "findings" | "controls">("resources");
   const [sevFilter, setSevFilter] = useState<Severity | "ALL">("ALL");
-  const [svcFilter, setSvcFilter] = useState<string>("ALL");
 
   const filteredFindings = useMemo(
     () =>
       findings.filter((f) => {
         if (sevFilter !== "ALL" && f.severity !== sevFilter) return false;
-        if (svcFilter !== "ALL" && f.service.toLowerCase() !== svcFilter) return false;
         return true;
       }),
-    [findings, sevFilter, svcFilter]
+    [findings, sevFilter]
   );
 
-  // Aggregate findings + drifts by cloud asset (Nessus "Hosts" model)
-  const assets = useMemo(() => {
+  const cloudResources = useMemo(() => {
     const map = new Map<
       string,
       {
@@ -75,8 +78,7 @@ export function PostureOverview({
     >();
 
     for (const f of filteredFindings) {
-      const key = f.resource_id;
-      const cur = map.get(key) ?? {
+      const cur = map.get(f.resource_id) ?? {
         resource_id: f.resource_id,
         resource_arn: f.resource_arn,
         service: f.service,
@@ -92,12 +94,11 @@ export function PostureOverview({
       else if (f.severity === "HIGH") cur.high += 1;
       else if (f.severity === "MEDIUM") cur.medium += 1;
       else cur.low += 1;
-      map.set(key, cur);
+      map.set(f.resource_id, cur);
     }
 
     for (const d of drifts) {
       if (sevFilter !== "ALL" && d.severity !== sevFilter) continue;
-      if (svcFilter !== "ALL" && d.service.toLowerCase() !== svcFilter) continue;
       const cur = map.get(d.resource_id) ?? {
         resource_id: d.resource_id,
         resource_arn: d.resource_arn,
@@ -122,365 +123,324 @@ export function PostureOverview({
         b.driftCount -
         (a.critical * 100 + a.high * 10 + a.driftCount)
     );
-  }, [filteredFindings, drifts, sevFilter, svcFilter]);
-
-  const hasFilter = sevFilter !== "ALL" || svcFilter !== "ALL";
+  }, [filteredFindings, drifts, sevFilter]);
 
   return (
-    <div className="space-y-3">
-      {/* Collapsible Greenbone GSA 3-Chart Analytical Header */}
-      <div className="panel-box overflow-hidden">
-        <div className="panel-header px-3.5 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BarChart3 size={14} strokeWidth={1.6} className="text-[#0972D3] dark:text-[#539BF5]" />
-            <span className="text-[12px] font-semibold text-[#16191F] dark:text-[#EEF2F6]">
-              Posture Analytics
-            </span>
-            <span className="font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4]">
-              (Click any chart segment or bar to cross-filter tables below)
-            </span>
-          </div>
+    <div className="space-y-6">
+      {/* Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setChartsVisible((v) => !v)}
-            className="inline-flex items-center gap-1 font-mono text-[10.5px] px-2 py-0.5 rounded-[2px] border border-[#CFD6DE] dark:border-[#2B3647] bg-[#FFFFFF] dark:bg-[#171E28] text-[#16191F] dark:text-[#EEF2F6] hover:border-[#0972D3]"
+            disabled={busyAction !== null}
+            onClick={onRunScan}
+            className="h-8 px-3.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] bg-[#0067B8] hover:bg-[#005A9E] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-[#FFFFFF] disabled:opacity-50 transition-colors"
           >
-            {chartsVisible ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            {chartsVisible ? "Hide Charts" : "Show Charts"}
+            <Play size={13} strokeWidth={1.75} />
+            {busyAction === "scan" ? "Scanning..." : "Run Scan"}
+          </button>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={onResetSeed}
+            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+          >
+            <RotateCcw size={13} strokeWidth={1.5} />
+            Reset Baseline
+          </button>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={onSimulateDrift}
+            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+          >
+            <AlertTriangle size={13} strokeWidth={1.5} />
+            Simulate Drift
+          </button>
+          <button
+            type="button"
+            disabled={!scan || busyAction !== null}
+            onClick={onExportSarif}
+            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] disabled:opacity-50 transition-colors"
+          >
+            <Download size={13} strokeWidth={1.5} />
+            Export SARIF
           </button>
         </div>
 
-        {chartsVisible && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#CFD6DE] dark:divide-[#2B3647]">
-            <div className="p-3.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#545B64] dark:text-[#9AA5B4] mb-2.5">
-                Results by Severity (CVSS)
-              </div>
-              <SeverityDonutChart
-                critical={scan?.critical_count ?? 0}
-                high={scan?.high_count ?? 0}
-                medium={scan?.medium_count ?? 0}
-                low={scan?.low_count ?? 0}
-                activeSeverity={sevFilter}
-                onToggleSeverity={setSevFilter}
-              />
-            </div>
-
-            <div className="p-3.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#545B64] dark:text-[#9AA5B4] mb-2.5">
-                Findings by AWS Service
-              </div>
-              <ServiceRiskBarChart
-                findings={findings}
-                activeService={svcFilter}
-                onToggleService={setSvcFilter}
-              />
-            </div>
-
-            <div className="p-3.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#545B64] dark:text-[#9AA5B4] mb-1.5">
-                Scan History &amp; Score Trend
-              </div>
-              <ScanTimelineChart
-                scans={scans}
-                activeScanId={scan?.id ?? null}
-                onSelectScan={onSelectScan}
-              />
-            </div>
-          </div>
+        {scan && (
+          <span className="font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+            Scan #{scan.id} · {new Date(scan.created_at).toISOString().replace("T", " ").slice(0, 19)} UTC
+          </span>
         )}
       </div>
 
-      {/* Active Cross-Filter Pill Strip */}
-      {hasFilter && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 bg-[#EFF6FF] dark:bg-[#12243A] border border-[#0972D3]/35 rounded-[3px] text-[11.5px]">
-          <Filter size={12} className="text-[#0972D3] dark:text-[#539BF5]" />
-          <span className="font-medium text-[#16191F] dark:text-[#EEF2F6]">Active filters:</span>
-          {sevFilter !== "ALL" && (
-            <button
-              type="button"
-              onClick={() => setSevFilter("ALL")}
-              className="inline-flex items-center gap-1 font-mono text-[10.5px] px-1.5 py-0.5 bg-[#FFFFFF] dark:bg-[#171E28] border border-[#0972D3]/40 rounded-[2px]"
-            >
-              severity={sevFilter} <X size={10} />
-            </button>
-          )}
-          {svcFilter !== "ALL" && (
-            <button
-              type="button"
-              onClick={() => setSvcFilter("ALL")}
-              className="inline-flex items-center gap-1 font-mono text-[10.5px] px-1.5 py-0.5 bg-[#FFFFFF] dark:bg-[#171E28] border border-[#0972D3]/40 rounded-[2px]"
-            >
-              service={svcFilter.toUpperCase()} <X size={10} />
-            </button>
-          )}
+      {/* Flat 4-column KPI strip separated by 1px hairline dividers */}
+      <div className="rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#FFFFFF] dark:bg-[#16181D] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB] dark:divide-[#2A2E37]">
+        <button
+          type="button"
+          onClick={() => setActiveTab("controls")}
+          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+        >
+          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+            {compliance ? `${compliance.compliance_percent.toFixed(1)}%` : "--"}
+          </div>
+          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+            Compliance Score
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("findings")}
+          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+        >
+          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+            {scan?.total_findings ?? 0}
+          </div>
+          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+            Active Findings
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("drift")}
+          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+        >
+          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+            {scan?.drift_count ?? 0}
+          </div>
+          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+            Configuration Drifts
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("iam")}
+          className="px-5 py-4 text-left hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors"
+        >
+          <div className="text-[28px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6] tabular-nums leading-none">
+            {scan?.iam_path_count ?? 0}
+          </div>
+          <div className="text-[12px] text-[#6B7280] dark:text-[#9CA3AF] mt-2">
+            IAM Attack Paths
+          </div>
+        </button>
+      </div>
+
+      {/* Single Understated Horizontal Posture Breakdown Bar */}
+      <PostureBreakdownBar
+        critical={scan?.critical_count ?? 0}
+        high={scan?.high_count ?? 0}
+        medium={scan?.medium_count ?? 0}
+        low={scan?.low_count ?? 0}
+        activeSeverity={sevFilter}
+        onSelectSeverity={setSevFilter}
+      />
+
+      {iamPaths.length > 0 && (
+        <div className="px-4 py-2.5 rounded-[6px] border border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+          <span className="text-[#111827] dark:text-[#F3F4F6]">
+            <span className="font-mono text-[11px] font-medium text-[#B91C1C] dark:text-[#F87171] mr-2">
+              PRIV-ESCALATION
+            </span>
+            {iamPaths.length} reachable IAM attack {iamPaths.length === 1 ? "path" : "paths"} detected to full account admin.
+          </span>
           <button
             type="button"
-            onClick={() => {
-              setSevFilter("ALL");
-              setSvcFilter("ALL");
-            }}
-            className="ml-auto font-mono text-[10.5px] text-[#0972D3] dark:text-[#539BF5] hover:underline"
+            onClick={() => onNavigate("iam")}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0067B8] dark:text-[#3B82F6] hover:underline"
           >
-            Clear all
+            Inspect Attack Paths <ArrowRight size={13} strokeWidth={1.5} />
           </button>
         </div>
       )}
 
-      {/* Nessus Pro 70/30 Split: Results Tabs Left + Scan Details Sidebar Right */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
-        <div className="xl:col-span-8 panel-box overflow-hidden">
-          <div className="panel-header px-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
-              {[
-                { id: "assets", label: `Assets (${assets.length})` },
-                { id: "vulns", label: `Vulnerabilities (${filteredFindings.length})` },
-                { id: "controls", label: `CIS Controls (${compliance?.controls.length ?? 0})` },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setActiveTab(t.id as typeof activeTab)}
-                  className={`px-3 py-2 text-[12px] font-medium border-b-2 transition-colors ${
-                    activeTab === t.id
-                      ? "border-[#0972D3] text-[#0972D3] dark:border-[#539BF5] dark:text-[#539BF5] bg-[#FFFFFF] dark:bg-[#171E28]"
-                      : "border-transparent text-[#545B64] dark:text-[#9AA5B4] hover:text-[#16191F] dark:hover:text-[#EEF2F6]"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <span className="hidden sm:inline font-mono text-[10.5px] text-[#545B64] dark:text-[#9AA5B4]">
-              Click row to inspect
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            {activeTab === "assets" && (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922] text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-                    <th className="px-3 py-2 font-semibold">Asset / Resource</th>
-                    <th className="px-3 py-2 font-semibold">Service</th>
-                    <th className="px-3 py-2 font-semibold w-[220px]">Severity Breakdown</th>
-                    <th className="px-3 py-2 font-semibold text-right">Drifts</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040] text-[12px]">
-                  {assets.length > 0 ? (
-                    assets.map((a) => {
-                      const targetItem: DrawerItem | null = a.firstFinding
-                        ? { kind: "finding", data: a.firstFinding }
-                        : a.firstDrift
-                        ? { kind: "drift", data: a.firstDrift }
-                        : null;
-                      return (
-                        <tr
-                          key={a.resource_id}
-                          onClick={() => targetItem && onSelectItem(targetItem)}
-                          className="h-10 cursor-pointer hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633] transition-colors"
-                        >
-                          <td className="px-3 py-1.5">
-                            <div className="font-mono text-[11.5px] font-medium text-[#0972D3] dark:text-[#539BF5]">
-                              {a.resource_id}
-                            </div>
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <ServiceChip service={a.service} />
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <NessusSeverityBar
-                              critical={a.critical}
-                              high={a.high}
-                              medium={a.medium}
-                              low={a.low}
-                              compact
-                              onClickSeverity={(sev) => setSevFilter(sev)}
-                            />
-                          </td>
-                          <td className="px-3 py-1.5 font-mono text-[11.5px] text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
-                            {a.driftCount}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-4 py-10 text-center text-[12px] text-[#545B64] dark:text-[#9AA5B4]"
-                      >
-                        No affected assets under the active filter. Environment posture is clean.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
-
-            {activeTab === "vulns" && (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922] text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-                    <th className="px-3 py-2 font-semibold">CVSS / Severity</th>
-                    <th className="px-3 py-2 font-semibold">Finding</th>
-                    <th className="px-3 py-2 font-semibold">Service</th>
-                    <th className="px-3 py-2 font-semibold">Resource</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040] text-[12px]">
-                  {filteredFindings.length > 0 ? (
-                    filteredFindings.map((f) => {
-                      const isSel =
-                        selectedItem?.kind === "finding" && selectedItem.data.id === f.id;
-                      return (
-                        <tr
-                          key={f.id}
-                          onClick={() => onSelectItem({ kind: "finding", data: f })}
-                          className={`h-9 cursor-pointer transition-colors ${
-                            isSel
-                              ? "bg-[#EFF6FF] dark:bg-[#12243A]"
-                              : "hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]"
-                          }`}
-                        >
-                          <td className="px-3 py-1.5">
-                            <CvssMeter severity={f.severity} />
-                          </td>
-                          <td className="px-3 py-1.5 max-w-[300px]">
-                            <div className="font-medium text-[#16191F] dark:text-[#EEF2F6] truncate">
-                              {f.title}
-                            </div>
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <ServiceChip service={f.service} />
-                          </td>
-                          <td className="px-3 py-1.5 font-mono text-[11px] text-[#545B64] dark:text-[#9AA5B4]">
-                            {f.resource_id}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-4 py-10 text-center text-[12px] text-[#545B64] dark:text-[#9AA5B4]"
-                      >
-                        No findings match the active filters.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
-
-            {activeTab === "controls" && (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922] text-[10px] font-mono uppercase tracking-[0.05em] text-[#545B64] dark:text-[#9AA5B4]">
-                    <th className="px-3 py-2 font-semibold">Control ID</th>
-                    <th className="px-3 py-2 font-semibold">Requirement</th>
-                    <th className="px-3 py-2 font-semibold text-right">Issues</th>
-                    <th className="px-3 py-2 font-semibold text-right">Result</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E6EB] dark:divide-[#243040] text-[12px]">
-                  {compliance && compliance.controls.length > 0 ? (
-                    compliance.controls.map((c) => (
-                      <tr key={c.control_id} className="h-9 hover:bg-[#F4F6F8] dark:hover:bg-[#1D2633]">
-                        <td className="px-3 py-1.5 font-mono text-[11px] font-semibold text-[#16191F] dark:text-[#EEF2F6] whitespace-nowrap">
-                          {c.control_id}
-                        </td>
-                        <td className="px-3 py-1.5 text-[#545B64] dark:text-[#9AA5B4]">
-                          {c.title}
-                        </td>
-                        <td className="px-3 py-1.5 font-mono text-right tabular-nums text-[#16191F] dark:text-[#EEF2F6]">
-                          {c.finding_count}
-                        </td>
-                        <td className="px-3 py-1.5 text-right">
-                          <StatusTag status={c.status} />
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-10 text-center text-[12px] text-[#545B64]">
-                        Run a scan to populate CIS AWS v3.0 control status.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
-          </div>
+      {/* Clean Underline Tabs: Cloud Resources | Findings | CIS Controls */}
+      <div>
+        <div className="border-b border-[#E5E7EB] dark:border-[#2A2E37] flex items-center gap-6 text-[13px]">
+          {[
+            { id: "resources", label: "Cloud Resources", count: cloudResources.length },
+            { id: "findings", label: "Findings", count: filteredFindings.length },
+            { id: "controls", label: "CIS Controls", count: compliance?.controls.length ?? 0 },
+          ].map((t) => {
+            const isActive = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id as typeof activeTab)}
+                className={`py-2.5 font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                  isActive
+                    ? "border-[#0067B8] dark:border-[#3B82F6] text-[#111827] dark:text-[#F3F4F6]"
+                    : "border-transparent text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6]"
+                }`}
+              >
+                <span>{t.label}</span>
+                <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+                  {t.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Nessus Pro "Scan Details" Right Sidebar Card */}
-        <div className="xl:col-span-4 space-y-3">
-          {iamPaths.length > 0 && (
-            <div className="rounded-[4px] border border-[#91243E] bg-[#FDF2F4] dark:bg-[#31131C] p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase text-[#91243E] dark:text-[#F87171]">
-                  <GitBranch size={13} />
-                  IAM Escalation Chain Active
-                </span>
-                <SeverityBadge severity="CRITICAL" />
-              </div>
-              <div className="text-[12px] text-[#16191F] dark:text-[#EEF2F6]">
-                {iamPaths.length} reachable path(s) from non-admin IAM principal to full account admin (*:*).
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate("iam")}
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#91243E] dark:text-[#F87171] hover:underline"
-              >
-                Inspect Attack Graph <ArrowRight size={12} />
-              </button>
-            </div>
+        <div className="mt-0 border-x border-b border-[#E5E7EB] dark:border-[#2A2E37] rounded-b-[6px] overflow-x-auto bg-[#FFFFFF] dark:bg-[#16181D]">
+          {activeTab === "resources" && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                  <th className="px-4 py-2.5">Resource</th>
+                  <th className="px-4 py-2.5">Service</th>
+                  <th className="px-4 py-2.5 w-[220px]">Finding Breakdown</th>
+                  <th className="px-4 py-2.5 text-right">Drifts</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+                {cloudResources.length > 0 ? (
+                  cloudResources.map((r) => {
+                    const target: DrawerItem | null = r.firstFinding
+                      ? { kind: "finding", data: r.firstFinding }
+                      : r.firstDrift
+                      ? { kind: "drift", data: r.firstDrift }
+                      : null;
+                    return (
+                      <tr
+                        key={r.resource_id}
+                        onClick={() => target && onSelectItem(target)}
+                        className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors text-[12.5px]"
+                      >
+                        <td className="px-4 py-2 font-mono text-[12px] text-[#0067B8] dark:text-[#3B82F6]">
+                          {r.resource_id}
+                        </td>
+                        <td className="px-4 py-2">
+                          <ServiceLabel service={r.service} />
+                        </td>
+                        <td className="px-4 py-2">
+                          <ResourceSeverityBar
+                            critical={r.critical}
+                            high={r.high}
+                            medium={r.medium}
+                            low={r.low}
+                            onClickSeverity={(sev) => setSevFilter(sev)}
+                          />
+                        </td>
+                        <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#111827] dark:text-[#F3F4F6]">
+                          {r.driftCount}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                    >
+                      No misconfigured cloud resources in the active scan.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           )}
 
-          <div className="panel-box overflow-hidden">
-            <div className="panel-header px-3.5 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#16191F] dark:text-[#EEF2F6]">
-              Scan Details
-            </div>
-            <div className="divide-y divide-[#E2E6EB] dark:divide-[#243040] text-[12px]">
-              {[
-                ["Policy", "CIS AWS v3.0 + NIST 800-53"],
-                ["Status", scan ? "Completed" : "No Scan"],
-                ["Scan ID", scan ? `#${scan.id}` : "--"],
-                ["Posture Score", scan ? `${scan.posture_score.toFixed(1)}%` : "--"],
-                ["Target API", health?.aws_endpoint_url ?? "http://127.0.0.1:5050"],
-                ["Region", scan?.region ?? "us-east-1"],
-                ["Live Drifts", String(scan?.drift_count ?? 0)],
-                ["OPA Engine", health?.opa_ok ? health.opa_version : "Unavailable"],
-                ["SQLite Store", health?.sqlite_ok ? "Connected" : "Error"],
-              ].map(([label, value]) => (
-                <div key={label} className="px-3.5 py-2 flex items-center justify-between gap-3">
-                  <span className="text-[#545B64] dark:text-[#9AA5B4]">{label}</span>
-                  <span className="font-mono text-[11px] font-medium text-[#16191F] dark:text-[#EEF2F6] text-right truncate max-w-[200px] tabular-nums">
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-            {compliance && (
-              <div className="p-3.5 border-t border-[#CFD6DE] dark:border-[#2B3647] bg-[#F8FAFC] dark:bg-[#131922] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-[#545B64] dark:text-[#9AA5B4]">CIS COMPLIANCE</span>
-                  <span className="font-semibold text-[#16191F] dark:text-[#EEF2F6] tabular-nums">
-                    {compliance.passed_controls}/{compliance.total_controls} ({compliance.compliance_percent.toFixed(0)}%)
-                  </span>
-                </div>
-                <div className="h-2 w-full bg-[#E2E6EB] dark:bg-[#263142] rounded-[2px] overflow-hidden">
-                  <div
-                    className="h-full bg-[#1E8E3E] transition-all duration-300"
-                    style={{ width: `${compliance.compliance_percent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+          {activeTab === "findings" && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                  <th className="px-4 py-2.5">Severity</th>
+                  <th className="px-4 py-2.5">Finding</th>
+                  <th className="px-4 py-2.5">Control</th>
+                  <th className="px-4 py-2.5">Exposure</th>
+                  <th className="px-4 py-2.5">Resource</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+                {filteredFindings.length > 0 ? (
+                  filteredFindings.map((f) => (
+                    <tr
+                      key={f.id}
+                      onClick={() => onSelectItem({ kind: "finding", data: f })}
+                      className="h-10 cursor-pointer hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] transition-colors text-[12.5px]"
+                    >
+                      <td className="px-4 py-2 whitespace-nowrap">
+                        <SeverityBadge severity={f.severity} />
+                      </td>
+                      <td className="px-4 py-2 text-[#111827] dark:text-[#F3F4F6] max-w-[320px] truncate">
+                        {f.title}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">
+                        {f.cis_control} / {f.nist_control}
+                      </td>
+                      <td className="px-4 py-2 whitespace-nowrap">
+                        <ExposureTag ruleId={f.rule_id} />
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#0067B8] dark:text-[#3B82F6] whitespace-nowrap">
+                        {f.resource_id}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                    >
+                      No findings match the active severity filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {activeTab === "controls" && (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E5E7EB] dark:border-[#2A2E37] bg-[#F8F9FA] dark:bg-[#1D2026] text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+                  <th className="px-4 py-2.5">Control</th>
+                  <th className="px-4 py-2.5">Posture Requirement</th>
+                  <th className="px-4 py-2.5 text-right">Findings</th>
+                  <th className="px-4 py-2.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A2E37]">
+                {compliance && compliance.controls.length > 0 ? (
+                  compliance.controls.map((c) => (
+                    <tr
+                      key={c.control_id}
+                      className="h-10 hover:bg-[#F8F9FA] dark:hover:bg-[#1D2026] text-[12.5px]"
+                    >
+                      <td className="px-4 py-2 font-mono text-[11.5px] text-[#111827] dark:text-[#F3F4F6] whitespace-nowrap">
+                        {c.control_id}
+                      </td>
+                      <td className="px-4 py-2 text-[#374151] dark:text-[#D1D5DB]">
+                        {c.title}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-[12px] text-right tabular-nums text-[#111827] dark:text-[#F3F4F6]">
+                        {c.finding_count}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <StatusTag status={c.status} />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-10 text-center text-[12.5px] text-[#6B7280] dark:text-[#9CA3AF]"
+                    >
+                      Run a scan to evaluate CIS AWS v3.0 control compliance.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>

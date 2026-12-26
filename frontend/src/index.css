@@ -23,29 +23,6 @@
   }
 }
 
-@layer components {
-  .panel-box {
-    background-color: #ffffff;
-    border: 1px solid #cfd6de;
-    border-radius: 4px;
-  }
-
-  .dark .panel-box {
-    background-color: #171e28;
-    border: 1px solid #2b3647;
-  }
-
-  .panel-header {
-    background-color: #f4f6f8;
-    border-bottom: 1px solid #cfd6de;
-  }
-
-  .dark .panel-header {
-    background-color: #1d2633;
-    border-bottom: 1px solid #2b3647;
-  }
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -60,17 +37,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b6c0cc;
+  background: #d1d5db;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8c98a7;
+  background: #9ca3af;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #374151;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #4b5563;
 }
