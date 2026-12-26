@@ -61,6 +61,13 @@ export function PostureOverview({
   );
 
   const cloudResources = useMemo(() => {
+    const canonicalResourceKey = (service: string, resourceId: string): string => {
+      if (service.toLowerCase() === "iam" && resourceId.includes("/")) {
+        return resourceId.split("/")[0];
+      }
+      return resourceId;
+    };
+
     const map = new Map<
       string,
       {
@@ -78,8 +85,9 @@ export function PostureOverview({
     >();
 
     for (const f of filteredFindings) {
-      const cur = map.get(f.resource_id) ?? {
-        resource_id: f.resource_id,
+      const key = canonicalResourceKey(f.service, f.resource_id);
+      const cur = map.get(key) ?? {
+        resource_id: key,
         resource_arn: f.resource_arn,
         service: f.service,
         critical: 0,
@@ -94,13 +102,15 @@ export function PostureOverview({
       else if (f.severity === "HIGH") cur.high += 1;
       else if (f.severity === "MEDIUM") cur.medium += 1;
       else cur.low += 1;
-      map.set(f.resource_id, cur);
+      if (!cur.firstFinding) cur.firstFinding = f;
+      map.set(key, cur);
     }
 
     for (const d of drifts) {
       if (sevFilter !== "ALL" && d.severity !== sevFilter) continue;
-      const cur = map.get(d.resource_id) ?? {
-        resource_id: d.resource_id,
+      const key = canonicalResourceKey(d.service, d.resource_id);
+      const cur = map.get(key) ?? {
+        resource_id: key,
         resource_arn: d.resource_arn,
         service: d.service,
         critical: 0,
@@ -113,7 +123,7 @@ export function PostureOverview({
       };
       cur.driftCount += 1;
       if (!cur.firstDrift) cur.firstDrift = d;
-      map.set(d.resource_id, cur);
+      map.set(key, cur);
     }
 
     return Array.from(map.values()).sort(
@@ -324,6 +334,7 @@ export function PostureOverview({
                             high={r.high}
                             medium={r.medium}
                             low={r.low}
+                            driftCount={r.driftCount}
                             onClickSeverity={(sev) => setSevFilter(sev)}
                           />
                         </td>

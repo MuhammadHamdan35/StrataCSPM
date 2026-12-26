@@ -395,7 +395,7 @@ def evaluate_live_cspm_findings(snapshot: dict[str, Any]) -> list[dict[str, Any]
                                 "cis_control": "CIS 5.2",
                                 "nist_control": "SC-7",
                                 "service": "ec2",
-                                "resource_id": sg["group_id"],
+                                "resource_id": sg["name"],
                                 "resource_arn": sg["arn"],
                                 "message": f"Security group '{sg['name']}' ({sg['group_id']}) allows ingress on TCP port {port} from {cidr}.",
                                 "expected_value": "Restricted CIDR (10.0.0.0/8 on TCP 443)",

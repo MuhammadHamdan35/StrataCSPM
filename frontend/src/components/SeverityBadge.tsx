@@ -98,12 +98,14 @@ export function ResourceSeverityBar({
   high,
   medium,
   low,
+  driftCount = 0,
   onClickSeverity,
 }: {
   critical: number;
   high: number;
   medium: number;
   low: number;
+  driftCount?: number;
   onClickSeverity?: (sev: Severity) => void;
 }) {
   const segments: Array<{ key: Severity; count: number; color: string }> = [
@@ -115,15 +117,17 @@ export function ResourceSeverityBar({
   const total = critical + high + medium + low;
 
   if (total === 0) {
-    return (
-      <div className="flex items-center gap-2 min-w-[140px]">
-        <div className="flex-1 h-[6px] rounded-[2px] bg-[#E5E7EB] dark:bg-[#2A2E37] overflow-hidden">
-          <div className="h-full w-full bg-[#15803D]" />
-        </div>
-        <span className="font-mono text-[10.5px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums w-5 text-right">
-          0
+    if (driftCount === 0) {
+      return (
+        <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+          PASS
         </span>
-      </div>
+      );
+    }
+    return (
+      <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+        0
+      </span>
     );
   }
 

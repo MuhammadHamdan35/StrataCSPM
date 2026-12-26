@@ -74,6 +74,7 @@ export function ScanHistoryView({
                         high={s.high_count}
                         medium={s.medium_count}
                         low={s.low_count}
+                        driftCount={s.drift_count}
                       />
                     </td>
                     <td className="px-4 py-2 font-mono font-medium text-right tabular-nums text-[#111827] dark:text-[#F3F4F6]">

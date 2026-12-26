@@ -61,7 +61,7 @@ def detect_drift(
                 {
                     "rule_id": "sg_open_ssh_rdp",
                     "service": "ec2",
-                    "resource_id": live_sg["group_id"],
+                    "resource_id": name,
                     "resource_arn": live_sg["arn"],
                     "attribute": f"ingress[{proto}:{fp}-{tp}]",
                     "expected_value": "tcp:443-443 from 10.0.0.0/8",

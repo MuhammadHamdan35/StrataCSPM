@@ -127,6 +127,26 @@ def test_drift_simulation_and_post_drift_detection(test_client):
     }.issubset(finding_rules)
     assert all(f["remediation_hcl"] and f["remediation_cli"] for f in findings)
 
+    # EC2 Security Group normalized to canonical name across CSPM, OPA, and Drift
+    sg_findings = [f for f in findings if f["rule_id"] == "sg_open_ssh_rdp"]
+    assert len(sg_findings) == 1
+    assert sg_findings[0]["resource_id"] == "stratacspm-prod-app-sg"
+    assert sg_findings[0]["resource_arn"].startswith("arn:aws:ec2:")
+    assert "--group-id sg-" in sg_findings[0]["remediation_cli"]
+
+    ec2_drifts = [d for d in drifts if d["service"] == "ec2"]
+    assert len(ec2_drifts) == 1
+    assert ec2_drifts[0]["resource_id"] == "stratacspm-prod-app-sg"
+
+    # IAM inline policy findings retain specific policy name while sharing parent role ARN
+    iam_findings = [f for f in findings if f["service"] == "iam"]
+    assert len(iam_findings) >= 2
+    assert all(f["resource_id"].startswith("stratacspm-dev-role/") for f in iam_findings)
+    assert all(
+        f["resource_arn"] == "arn:aws:iam::123456789012:role/stratacspm-dev-role"
+        for f in iam_findings
+    )
+
     paths = test_client.get(f"/api/scans/{scan_id}/iam-paths").json()
     assert len(paths) >= 1
     assert any(p["source_principal"] == "stratacspm-dev-user" for p in paths)
